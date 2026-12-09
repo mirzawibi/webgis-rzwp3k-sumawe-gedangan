@@ -55,7 +55,40 @@ function hatch(x, s, col, lw, dir = 1) {
   for (let k = -s; k <= 2 * s; k += s / 2) { if (dir > 0) { x.moveTo(k, s); x.lineTo(k + s, 0); } else { x.moveTo(k, 0); x.lineTo(k + s, s); } }
   x.stroke();
 }
+// ikon lingkaran berlambang: bentuk mengikuti legenda studio, warna dari palette.json (BUKU HITAM)
+const GLYPH = {
+  anchor: (x) => { x.beginPath(); x.arc(0, -7, 2.4, 0, 7); x.moveTo(0, -4.6); x.lineTo(0, 9); x.moveTo(-5, -1.5); x.lineTo(5, -1.5); x.moveTo(-8, 2.5); x.arc(0, 1, 8, Math.PI * .95, Math.PI * .05, true); x.stroke(); },
+  fish: (x, fg, bg) => { x.beginPath(); x.ellipse(-1.5, 0, 7, 4.2, 0, 0, 7); x.moveTo(4.5, 0); x.lineTo(9.5, -4.5); x.lineTo(9.5, 4.5); x.closePath(); x.fill(); x.fillStyle = bg; x.beginPath(); x.arc(-5, -1, 1.1, 0, 7); x.fill(); },
+  house: (x) => { x.beginPath(); x.moveTo(-8.5, 0); x.lineTo(0, -8); x.lineTo(8.5, 0); x.moveTo(-5.5, -2); x.lineTo(-5.5, 8); x.lineTo(5.5, 8); x.lineTo(5.5, -2); x.moveTo(-1.8, 8); x.lineTo(-1.8, 3); x.lineTo(1.8, 3); x.lineTo(1.8, 8); x.stroke(); },
+  snow: (x) => { x.beginPath(); for (let a = 0; a < 3; a++) { const t = a * Math.PI / 3; x.moveTo(-9 * Math.cos(t), -9 * Math.sin(t)); x.lineTo(9 * Math.cos(t), 9 * Math.sin(t)); } x.stroke(); x.beginPath(); x.arc(0, 0, 2.2, 0, 7); x.fill(); },
+  can: (x) => { x.beginPath(); x.ellipse(0, -6, 6, 2.2, 0, 0, 7); x.moveTo(-6, -6); x.lineTo(-6, 6); x.ellipse(0, 6, 6, 2.2, 0, Math.PI, 0, true); x.lineTo(6, -6); x.moveTo(-6, 0); x.ellipse(0, 0, 6, 2.2, 0, Math.PI, 0, true); x.stroke(); },
+  box: (x) => { x.beginPath(); x.rect(-7.5, -3, 15, 10); x.moveTo(-7.5, -3); x.lineTo(-5, -8); x.lineTo(5, -8); x.lineTo(7.5, -3); x.moveTo(-3, 2); x.lineTo(3, 2); x.stroke(); },
+  star: (x) => { x.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? 4.2 : 9.5, t = -Math.PI / 2 + k * Math.PI / 5; x.lineTo(r * Math.cos(t), r * Math.sin(t)); } x.closePath(); x.fill(); },
+  umbrella: (x) => { x.beginPath(); x.arc(0, 0, 9, Math.PI, 0); x.closePath(); x.fill(); x.beginPath(); x.moveTo(0, 0); x.lineTo(0, 7); x.arc(-2, 7, 2, 0, Math.PI); x.stroke(); },
+  diamond: (x) => { x.beginPath(); x.moveTo(0, -9); x.lineTo(9, 0); x.lineTo(0, 9); x.lineTo(-9, 0); x.closePath(); x.stroke(); x.beginPath(); x.moveTo(0, -4); x.lineTo(4, 0); x.lineTo(0, 4); x.lineTo(-4, 0); x.closePath(); x.fill(); },
+  tower: (x) => { x.beginPath(); x.moveTo(-5, 9); x.lineTo(0, -4); x.lineTo(5, 9); x.moveTo(-2.6, 3); x.lineTo(2.6, 3); x.stroke(); x.beginPath(); x.arc(0, -5, 2, 0, 7); x.fill(); x.beginPath(); x.arc(0, -5, 6, -Math.PI * .8, -Math.PI * .2); x.moveTo(-6.5, -9); x.stroke(); },
+};
+const ICONS = () => ({
+  'i-ppp': ['Pelabuhan perikanan (PPP/TPI, KPP)', 'anchor'], 'i-ppi': ['PPI / TPI', 'fish'],
+  'i-pusat': ['Rencana pusat pertumbuhan (desa pengolahan ikan)', 'house'], 'i-beku': ['Industri pembekuan ikan', 'snow'],
+  'i-kaleng': ['Industri pengalengan ikan', 'can'], 'i-sarana': ['Sarana produksi perikanan', 'box'],
+  'i-knmp': ['KNMP (Kampung Nelayan Merah Putih)', 'star'], 'i-wis': ['Destinasi pantai', 'umbrella'],
+  'i-grmpt': ['Pergaraman', 'diamond'], 'i-bts': ['Menara telekomunikasi', 'tower'],
+});
+const lightHex = (h) => { const n = parseInt(h.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) > 165; };
+function drawIcon(x, s, key) {
+  const [pk, g] = ICONS()[key]; const col = C(pk); const fg = lightHex(col) ? '#1F2933' : '#ffffff';
+  x.fillStyle = col; x.strokeStyle = '#ffffff'; x.lineWidth = s / 13; x.beginPath(); x.arc(s / 2, s / 2, s / 2 - s / 20, 0, 7); x.fill(); x.stroke();
+  x.save(); x.translate(s / 2, s / 2); x.scale(s / 32, s / 32); x.strokeStyle = fg; x.fillStyle = fg; x.lineWidth = 1.9; x.lineCap = 'round'; x.lineJoin = 'round';
+  GLYPH[g](x, fg, col); x.restore();
+}
+const ICON_URL = {};
+function iconSw(key) {
+  if (!ICON_URL[key]) { const c = document.createElement('canvas'); c.width = c.height = 40; drawIcon(c.getContext('2d'), 40, key); ICON_URL[key] = c.toDataURL(); }
+  return `<img class="swi" src="${ICON_URL[key]}" alt="" width="18" height="18">`;
+}
 function addPatterns(map) {
+  for (const k of Object.keys(ICONS())) addImg(map, k, 44, (x, s) => drawIcon(x, s, k));
   addImg(map, 'p-al', 16, (x, s) => { x.fillStyle = '#000'; x.beginPath(); x.arc(s / 2, s / 2, 1.8, 0, 7); x.fill(); });
   addImg(map, 'p-kkp', 12, (x, s) => { x.fillStyle = C('KK-PA-KKP3K'); x.fillRect(0, 0, s, s); x.fillStyle = '#fff'; x.beginPath(); x.arc(s / 2, s / 2, 1.5, 0, 7); x.fill(); });
   addImg(map, 'p-kpp', 16, (x, s) => { x.fillStyle = 'rgba(255,255,255,.85)'; x.fillRect(0, 0, s, s); hatch(x, s, '#000', 1.6); });
@@ -118,17 +151,30 @@ function toggles() {
     // struktur
     { t: 's-jangkar', grp: 'struktur', g: 'a', label: 'Simpul jangkar (desa + titik)', leg: () => [['Desa/simpul jangkar', sw('pt', C('Simpul jangkar'), '#fff'), 'pt']] },
     { t: 's-kpp', grp: 'struktur', g: 'a', label: 'Kawasan pelabuhan perikanan KPP/01–02 (baru, indikatif)', leg: () => [['KPP/01–02 (baru, indikatif)', sw('pat', HATCH('#fff', '#000')), 'fill']] },
-    { t: 's-ppp', grp: 'struktur', g: 'a', label: 'PPP (terkoreksi) dan TPI', leg: () => [['PPP Pondokdadap (titik terkoreksi, menunggu konfirmasi) dan TPI', sw('pt', '#000', '#fff'), 'pt']] },
+    { t: 's-ppp', grp: 'struktur', g: 'a', label: 'Pelabuhan Perikanan Pantai (PPP)', leg: () => [['Pelabuhan Perikanan Pantai (PPP Pondokdadap, titik terkoreksi)', iconSw('i-ppp'), 'pt']] },
+    { t: 's-ppi', grp: 'struktur', g: 'a', label: 'Pangkalan Pendaratan Ikan (PPI / TPI)', leg: () => [['Pangkalan Pendaratan Ikan (PPI / TPI Sendang Biru)', iconSw('i-ppi'), 'pt']] },
+    { t: 's-pusat', grp: 'struktur', g: 'a', label: 'Rencana pusat pertumbuhan (4 desa pengolahan ikan)', leg: () => [['Rencana pusat pertumbuhan', iconSw('i-pusat'), 'pt']] },
+    { t: 's-knmp', grp: 'struktur', g: 'a', label: 'KNMP (bersyarat, belum ada program)', leg: () => [['KNMP (Kampung Nelayan Merah Putih) — bersyarat', iconSw('i-knmp'), 'pt']] },
     { t: 's-pel', grp: 'struktur', g: 'a', label: 'Pelabuhan Sendangbiru (indikatif)', leg: () => [['Pelabuhan Sendangbiru (indikatif)', sw('pt', C('Pelabuhan lokal (Sendangbiru)')), 'pt']] },
     { t: 's-utama', grp: 'struktur', g: 'b', label: 'Simpul utama', leg: () => [['Desa/simpul utama', sw('pt', C('Simpul utama'), '#fff'), 'pt']] },
     { t: 's-pendukung', grp: 'struktur', g: 'c', label: 'Simpul pendukung', leg: () => [['Desa/simpul pendukung', sw('pt', C('Simpul pendukung'), '#fff'), 'pt']] },
     { t: 's-arteri', grp: 'struktur', g: 'd', label: 'Jalan arteri (JLS)', leg: () => [['Jalan arteri (JLS)', sw('line', C('Jalan arteri')), 'line']] },
     { t: 's-kolektor', grp: 'struktur', g: 'd', label: 'Jalan kolektor', leg: () => [['Jalan kolektor', sw('line', C('Jalan kolektor')), 'line']] },
     { t: 's-lokal', grp: 'struktur', g: 'd', label: 'Jalan lokal (zoom ≥ 12)', leg: () => [['Jalan lokal', sw('line', C('Jalan lokal')), 'line']] },
+    { t: 's-lingk', grp: 'struktur', g: 'd', label: 'Jalan lingkungan (zoom ≥ 12)', leg: () => [['Jalan lingkungan', `<span class="sw line" style="border-top:2px solid ${C('Jalan lingkungan')}"></span>`, 'line']] },
+    { t: 's-lain', grp: 'struktur', g: 'd', label: 'Jalan lain / belum terklasifikasi (zoom ≥ 12)', leg: () => [['Jalan lain / belum terklasifikasi', `<span class="sw line" style="border-top:2px dashed ${C('Jalan lain / belum terklasifikasi')}"></span>`, 'line']] },
+    { t: 's-beku', grp: 'struktur', g: 'd', label: 'Industri pembekuan ikan', leg: () => [['Industri pembekuan ikan', iconSw('i-beku'), 'pt']] },
+    { t: 's-kaleng', grp: 'struktur', g: 'd', label: 'Industri pengalengan ikan', leg: () => [['Industri pengalengan ikan', iconSw('i-kaleng'), 'pt']] },
+    { t: 's-sarana', grp: 'struktur', g: 'd', label: 'Sarana produksi perikanan', leg: () => [['Sarana produksi perikanan', iconSw('i-sarana'), 'pt']] },
     { t: 's-evak', grp: 'struktur', g: 'e', label: 'Jalur evakuasi (indikatif)', leg: () => [['Jalur evakuasi (indikatif)', sw('line', C('Jalur evakuasi'), 'dashed'), 'line']] },
     { t: 's-tk', grp: 'struktur', g: 'e', label: 'Titik kumpul dan shelter', leg: () => [['Titik kumpul / shelter', sw('pt', C('Titik kumpul / shelter')), 'pt']] },
-    { t: 's-bts', grp: 'struktur', g: 'f', label: 'Menara telekomunikasi', leg: () => [['Menara telekomunikasi', sw('pt', '#000'), 'pt']] },
-    { t: 's-irg', grp: 'struktur', g: 'f', label: 'Jaringan irigasi', leg: () => [['Jaringan irigasi', sw('line', '#000'), 'line']] },
+    { t: 's-wis', grp: 'struktur', g: 'f', label: 'Objek pariwisata pantai (14 lokasi)', leg: () => [['Objek pariwisata pantai (14 lokasi)', iconSw('i-wis'), 'pt']] },
+    { t: 's-grmpt', grp: 'struktur', g: 'f', label: 'Lokasi pergaraman pesisir', leg: () => [['Lokasi pergaraman pesisir', iconSw('i-grmpt'), 'pt']] },
+    { t: 's-bts', grp: 'struktur', g: 'f', label: 'Menara jaringan bergerak seluler (BTS)', leg: () => [['Menara jaringan bergerak seluler (BTS)', iconSw('i-bts'), 'pt']] },
+    { t: 's-irg1', grp: 'struktur', g: 'f', label: 'Jaringan irigasi primer', leg: () => [['Jaringan irigasi primer', `<span class="sw line" style="border-top:3px solid ${C('Jaringan irigasi primer')}"></span>`, 'line']] },
+    { t: 's-irg2', grp: 'struktur', g: 'f', label: 'Jaringan irigasi sekunder', leg: () => [['Jaringan irigasi sekunder', `<span class="sw line" style="border-top:2px dashed ${C('Jaringan irigasi sekunder')}"></span>`, 'line']] },
+    { t: 's-irg3', grp: 'struktur', g: 'f', label: 'Jaringan irigasi tersier', leg: () => [['Jaringan irigasi tersier', `<span class="sw line" style="border-top:2px dotted ${C('Jaringan irigasi tersier')}"></span>`, 'line']] },
+    { t: 's-sutr', grp: 'struktur', g: 'f', label: 'Jaringan listrik SUTR (zoom ≥ 12)', leg: () => [['Jaringan listrik SUTR', `<span class="sw line" style="border-top:2px dashed ${C('Jaringan listrik SUTR')}"></span>`, 'line']] },
     { t: 's-sempu', grp: 'struktur', g: 'f', label: 'Cagar Alam P. Sempu (bukan simpul)', leg: () => [['Cagar Alam P. Sempu (bukan simpul)', sw('fill', C('Cagar Alam (peta struktur/tahap)'), '#9e9e9e'), 'fill']] },
     // pola laut
     { t: 'l-ptp', grp: 'pola', g: 'laut', label: 'Perikanan tangkap pelagis KPU-PT-P', leg: () => [['Perikanan tangkap pelagis KPU-PT-P', sw('fill', C('KPU-PT-P')), 'fill']] },
@@ -160,7 +206,8 @@ const darMatch = () => ['match', ['get', 'NAMOBJ'], ...Object.keys(D.stats.luas_
 
 function buildRuang(map) {
   ['batas', 'desa', 'pola_laut', 'karang', 'migrasi', 'sempadan', 'garam', 'tambak', 'industri', 'kpp', 'unsur_poligon', 'unsur_garis', 'unsur_titik',
-    'jalan', 'telekom', 'irigasi', 'titik_kumpul', 'evakuasi_jalur', 'simpul', 'pelabuhan', 'ppp'].forEach((n) => src(map, n));
+    'jalan', 'telekom', 'irigasi', 'titik_kumpul', 'evakuasi_jalur', 'simpul', 'pelabuhan', 'ppp',
+    'industri_titik', 'knmp', 'pariwisata_titik', 'pergaraman_titik', 'listrik'].forEach((n) => src(map, n));
   map.addSource('pola_darat', { type: 'geojson', data: 'data/pola_darat.geojson' });
   const L = (o) => map.addLayer(o);
   const K = ['get', 'KODE'];
@@ -196,9 +243,15 @@ function buildRuang(map) {
   L({ id: 'c-pantai', type: 'line', source: 'batas', filter: ['==', ['get', 'jenis'], 'garis_pantai'], metadata: { grp: 'common' }, paint: { 'line-color': '#3c6e9f', 'line-width': .8 } });
   L({ id: 'c-12', type: 'line', source: 'batas', filter: ['==', ['get', 'jenis'], 'batas_12mil'], metadata: { t: 'c-12', grp: 'common' }, paint: { 'line-color': '#1f4e79', 'line-width': 1.2, 'line-dasharray': [4, 3] } });
   // --- struktur garis
-  L({ id: 's-lokal', type: 'line', source: 'jalan', minzoom: 12, filter: ['!', ['in', ['get', 'Kelas'], ['literal', ['Arteri', 'Kolektor']]]], metadata: { t: 's-lokal', grp: 'struktur' },
-    paint: { 'line-color': C('Jalan lokal'), 'line-width': .8 } });
-  L({ id: 's-irg', type: 'line', source: 'irigasi', metadata: { t: 's-irg', grp: 'struktur' }, paint: { 'line-color': '#000', 'line-width': .8 } });
+  L({ id: 's-sutr', type: 'line', source: 'listrik', minzoom: 12, metadata: { t: 's-sutr', grp: 'struktur' }, paint: { 'line-color': C('Jaringan listrik SUTR'), 'line-width': 1, 'line-dasharray': [3, 2], 'line-offset': 2.5 } });
+  for (const [kel, t, pk, w, dash] of [['Lingkungan', 's-lingk', 'Jalan lingkungan', .6, null], ['Belum Terklasifikasi', 's-lain', 'Jalan lain / belum terklasifikasi', .6, [3, 2]], ['Lokal', 's-lokal', 'Jalan lokal', .9, null]]) {
+    L({ id: t, type: 'line', source: 'jalan', minzoom: 12, filter: ['==', ['get', 'Kelas'], kel], metadata: { t, grp: 'struktur' },
+      paint: { 'line-color': C(pk), 'line-width': w, ...(dash ? { 'line-dasharray': dash } : {}) } });
+  }
+  for (const [o, t, pk, w, dash] of [['Tersier', 's-irg3', 'Jaringan irigasi tersier', .9, [1, 2]], ['Sekunder', 's-irg2', 'Jaringan irigasi sekunder', 1.2, [4, 2.5]], ['Primer', 's-irg1', 'Jaringan irigasi primer', 1.8, null]]) {
+    L({ id: t, type: 'line', source: 'irigasi', filter: ['==', ['get', 'ORDE'], o], metadata: { t, grp: 'struktur' },
+      layout: { 'line-cap': 'round' }, paint: { 'line-color': C(pk), 'line-width': w, ...(dash ? { 'line-dasharray': dash } : {}) } });
+  }
   for (const [kel, t, w] of [['Kolektor', 's-kolektor', 2.4], ['Arteri', 's-arteri', 3.6]]) {
     L({ id: t + '-case', type: 'line', source: 'jalan', filter: ['==', ['get', 'Kelas'], kel], metadata: { t, grp: 'struktur' }, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#5d4037', 'line-width': w + 1.4 } });
     L({ id: t, type: 'line', source: 'jalan', filter: ['==', ['get', 'Kelas'], kel], metadata: { t, grp: 'struktur' }, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': C(kel === 'Arteri' ? 'Jalan arteri' : 'Jalan kolektor'), 'line-width': w } });
@@ -210,7 +263,11 @@ function buildRuang(map) {
     L({ id: id + '-line', type: 'line', source: 'kpp', metadata: { t, grp }, paint: { 'line-color': '#000', 'line-width': 1.4, 'line-dasharray': [3, 2] } });
   }
   // --- struktur titik
-  L({ id: 's-bts', type: 'symbol', source: 'telekom', metadata: { t: 's-bts', grp: 'struktur' }, layout: { 'icon-image': 'i-tri', 'icon-allow-overlap': true, 'icon-size': .8 } });
+  const IC = (id, source, img, t, filter, size = .9) => L({ id, type: 'symbol', source, ...(filter ? { filter } : {}), metadata: { t, grp: 'struktur', info: 1 },
+    layout: { 'icon-image': img, 'icon-allow-overlap': true, 'icon-size': size } });
+  IC('s-bts', 'telekom', 'i-bts', 's-bts', null, .8);
+  IC('s-wis', 'pariwisata_titik', 'i-wis', 's-wis');
+  IC('s-grmpt', 'pergaraman_titik', 'i-grmpt', 's-grmpt');
   L({ id: 's-tk', type: 'symbol', source: 'titik_kumpul', metadata: { t: 's-tk', grp: 'struktur' }, layout: { 'icon-image': 'i-tk', 'icon-allow-overlap': true, 'icon-size': .85 } });
   const hier = ['get', 'PERAN_IP'];
   for (const [h, t] of [['pendukung', 's-pendukung'], ['utama', 's-utama'], ['jangkar', 's-jangkar']]) {
@@ -218,8 +275,11 @@ function buildRuang(map) {
       paint: { 'circle-color': C('Simpul ' + h), 'circle-radius': { jangkar: 9, utama: 7.5, pendukung: 6 }[h], 'circle-stroke-color': '#fff',
         'circle-stroke-width': 1.8, 'circle-opacity': ['match', ['get', 'STATUS'], 'indikatif', .75, 1] } });
   }
-  L({ id: 's-ppp', type: 'circle', source: 'unsur_titik', filter: inList(['PPP', 'TPI']), metadata: { t: 's-ppp', grp: 'struktur' },
-    paint: { 'circle-color': '#000', 'circle-radius': 5.5, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
+  IC('s-pusat', 'industri_titik', 'i-pusat', 's-pusat', ['==', ['get', 'KELAS'], 'pusat'], .95);
+  for (const k of ['beku', 'kaleng', 'sarana']) IC('s-' + k, 'industri_titik', 'i-' + k, 's-' + k, ['==', ['get', 'KELAS'], k], .8);
+  IC('s-ppi', 'unsur_titik', 'i-ppi', 's-ppi', ['==', ['get', 'ID_FITUR'], 'TPI']);
+  IC('s-ppp', 'unsur_titik', 'i-ppp', 's-ppp', ['==', ['get', 'ID_FITUR'], 'PPP'], 1);
+  IC('s-knmp', 'knmp', 'i-knmp', 's-knmp', null, 1.05);
   L({ id: 's-pel', type: 'symbol', source: 'pelabuhan', metadata: { t: 's-pel', grp: 'struktur' }, layout: { 'icon-image': 'i-pel', 'icon-allow-overlap': true, 'icon-size': .8 } });
   // --- sorotan + lapisan sentuh (transparan)
   L({ id: 'hl-fill', type: 'fill', source: 'unsur_poligon', filter: inList([]), paint: { 'fill-color': '#E76F51', 'fill-opacity': .18 } });
@@ -373,7 +433,8 @@ function renderInfo(id) {
       ['Nomor unsur Peta Pola', '<span class="num p" style="width:20px;height:20px;font-size:10px">1</span>', 'pt']);
   } else if (id === 'program') {
     leg = [['Unsur dengan program aktif (garis tebal + lencana jumlah)', sw('line', '#E76F51'), 'line'], ['Unsur lain (diredupkan)', sw('fill', '#b0bec5'), 'fill'],
-      ['Nomor unsur Struktur / Pola', '<span class="num s" style="width:20px;height:20px;font-size:10px">1</span><span class="num p" style="width:20px;height:20px;font-size:10px">1</span>', 'pt']];
+      ['Nomor unsur Struktur / Pola', '<span class="num s" style="width:20px;height:20px;font-size:10px">1</span><span class="num p" style="width:20px;height:20px;font-size:10px">1</span>', 'pt'],
+      ['KNMP — program bersyarat, belum ada di Indikasi Program', iconSw('i-knmp'), 'pt']];
   } else if (id === 'risiko') {
     leg = [['Titik kumpul / shelter', sw('pt', C('Titik kumpul / shelter')), 'pt'], ['Simpul desa', sw('pt', C('Simpul utama'), '#fff'), 'pt'],
       ['Jalur evakuasi (indikatif)', sw('line', C('Jalur evakuasi'), 'dashed'), 'line'], ['Penyangga 500/1.000 m (indikatif)', sw('line', '#1F2933', 'dotted'), 'line'],
@@ -384,7 +445,7 @@ function renderInfo(id) {
   el.innerHTML = `<h4 style="margin-top:0">Legenda (hanya kelas yang tampil)</h4>${leg.map(([l, s]) => `<div class="leg-row">${s}<span>${esc(l)}</span></div>`).join('')}
     <h4>Peta</h4><p style="margin:0">Data EPSG:32749 (UTM 49S), tampilan Web Mercator. Arah utara: kompas kanan atas; skala batang kanan bawah.</p>
     <h4>Lokasi</h4><img src="data/lokasi.png" alt="Diagram lokasi: Kabupaten Malang di Jawa Timur, wilayah perencanaan merah" style="width:200px;height:auto">
-    <h4>Sumber</h4><p style="margin:0">Peta IP rev02 (IP_Spasial.gpkg), BAHAN WEBGIS (RTRW Kab. Malang 2024), Data SHP Revisi, indeks bahaya SHP kelompok. Simbologi: palette.json (BUKU HITAM KKP 2016; legenda studio).</p>`;
+    <h4>Sumber</h4><p style="margin:0">Peta IP rev02 (IP_Spasial.gpkg), BAHAN WEBGIS (RTRW Kab. Malang 2024), Data SHP Revisi, indeks bahaya SHP kelompok. Simbologi: palette.json (BUKU HITAM KKP 2016; legenda studio). Lapisan struktur: BAHAN WEBGIS/Strukturs (warna BUKU HITAM, bentuk ikon legenda studio).</p>`;
 }
 
 // ------------------------------------------------------------------ kartu unsur
@@ -445,6 +506,10 @@ function onRuangClick(map, e) {
   // urutkan: titik → garis → poligon terkecil
   const rank = (f) => (f.layer.id === 'hit-pt' ? 0 : f.layer.id === 'hit-line' ? 1 : 2) * 1e7 + (f.properties.LUAS_GEOM_HA || 0);
   hits.sort((a, b) => rank(a) - rank(b));
+  const infoL = map.getStyle().layers.filter((l) => l.metadata?.info && map.getLayoutProperty(l.id, 'visibility') !== 'none').map((l) => l.id);
+  const info = infoL.length ? map.queryRenderedFeatures([[e.point.x - 7, e.point.y - 7], [e.point.x + 7, e.point.y + 7]], { layers: infoL }) : [];
+  const ptHit = hits.find((f) => f.layer.id === 'hit-pt' && (D.FIT[f.properties.ID_FITUR] || []).some((k) => ST.mode === 'gabungan' || D.U[k].peta === ST.mode));
+  if (info.length && !ptHit && !['s-ppp', 's-ppi'].includes(info[0].layer.id)) return openInfoPoint(info[0], also);
   for (const f of hits) {
     const keys = (D.FIT[f.properties.ID_FITUR] || []).filter((k) => ST.mode === 'gabungan' || D.U[k].peta === ST.mode);
     if (keys.length) return openChooser(keys, f.properties.nama || f.properties.ID_FITUR, also);
@@ -458,6 +523,31 @@ function onRuangClick(map, e) {
       <div class="src">Sumber: BAHAN WEBGIS/Pola_Ruang_Darat.shp (dissolve per kelas per desa). Simbologi: ${esc(pal?.sumber || '')}.</div>`;
     cardEl().classList.add('open');
   }
+}
+
+const INFO_KELAS = { 's-pusat': 'Rencana pusat pertumbuhan (desa pengolahan ikan)', 's-beku': 'Industri pembekuan ikan', 's-kaleng': 'Industri pengalengan ikan',
+  's-sarana': 'Sarana produksi perikanan', 's-wis': 'Objek pariwisata pantai', 's-grmpt': 'Lokasi pergaraman pesisir', 's-bts': 'Menara jaringan bergerak seluler (BTS)', 's-knmp': 'KNMP' };
+const INFO_SRC = { 's-pusat': 'Industri_Perikanan.shp', 's-beku': 'Industri_Perikanan.shp', 's-kaleng': 'Industri_Perikanan.shp', 's-sarana': 'Industri_Perikanan.shp',
+  's-wis': 'Pariwisata.shp', 's-grmpt': 'Pergaraman.shp', 's-bts': 'Jaringan_Telekomunikasi.shp', 's-knmp': 'KNMP.shp' };
+function knmpHtml(p) {
+  return `<div><span class="pill wait">bersyarat</span><span class="pill ind">belum ada program di IP</span></div>
+    <dl><dt>Desa</dt><dd>${esc(p.desa)}</dd><dt>Indeks bahaya tsunami</dt><dd>${esc(p.TSUNAMI)} (Tsunami.shp kelompok; xlsx menyebut kelas risiko tinggi tsunami + likuefaksi — lihat PERTANYAAN.md)</dd>
+      <dt>Data SHP</dt><dd>${esc(p.DATA_SHP)}</dd><dt>Rujukan</dt><dd>${esc(p.RUJUKAN)}</dd>
+      <dt>Status</dt><dd>${esc(p.STATUS_KELOMPOK)}</dd><dt>Tindak lanjut</dt><dd>${esc(p.TINDAK_LANJUT)}</dd></dl>
+    <h4 style="margin:.4rem 0 .1rem">Program di sini (0)</h4>
+    <p style="font-size:.86rem;margin:.2rem 0">Indikasi Program tidak memuat program KNMP, sehingga jumlah program tetap 139. KNMP ditampilkan sebagai program bersyarat sampai kelompok memutuskan tindak lanjutnya.</p>`;
+}
+function openInfoPoint(f, also) {
+  ST.unsur = null; highlight(null);
+  const lid = f.layer.id; const p = f.properties; const key = f.layer.layout['icon-image'];
+  const nama = p.Nama || p.nama || p.Name || p.NAMOBJ || INFO_KELAS[lid];
+  const pk = ICONS()[key]?.[0]; const pal = pk && palOf(pk);
+  cardEl().innerHTML = `<button class="x" aria-label="Tutup kartu">×</button><h3>${iconSw(key)}<span>${esc(nama)}</span></h3>` +
+    (lid === 's-knmp' ? knmpHtml(p) : `<dl><dt>Jenis</dt><dd>${esc(INFO_KELAS[lid])}</dd>${p.desa ? `<dt>Desa</dt><dd>${esc(p.desa)}</dd>` : ''}${p.REMARK ? `<dt>Operator</dt><dd>${esc(p.REMARK)}</dd>` : ''}</dl>
+      <p style="font-size:.84rem">Lapisan struktur ruang (BAHAN WEBGIS/Strukturs); bukan unsur bernomor Peta IP. Program terkait ada pada unsur bernomor di sekitarnya.</p>`) +
+    (also ? `<p style="font-size:.82rem;margin:.5rem 0 0">${also}</p>` : '') +
+    `<div class="src">Sumber: BAHAN WEBGIS/Strukturs/${INFO_SRC[lid]}${lid === 's-knmp' ? '; xlsx sheet Kesesuaian SHP no. 4' : ''}. Simbologi ${esc(pk || '')}: ${esc(pal?.sumber || '')}${pal?.rujukan ? ', ' + esc(pal.rujukan) : ''}.</div>`;
+  cardEl().classList.add('open'); cardEl().scrollTop = 0;
 }
 
 // ------------------------------------------------------------------ #program
@@ -548,6 +638,12 @@ function buildProgram(map) {
   L({ id: 'g-act', type: 'line', source: 'unsur_garis', filter: inList([]), paint: { 'line-color': '#E76F51', 'line-width': 4.5 } });
   L({ id: 't-dim', type: 'circle', source: 'unsur_titik', paint: { 'circle-radius': 3.5, 'circle-color': '#90a4ae', 'circle-opacity': .5 } });
   L({ id: 't-act', type: 'circle', source: 'unsur_titik', filter: inList([]), paint: { 'circle-radius': 6, 'circle-color': '#fff', 'circle-stroke-color': '#E76F51', 'circle-stroke-width': 3 } });
+  src(map, 'knmp');
+  L({ id: 'p-knmp', type: 'symbol', source: 'knmp', layout: { 'icon-image': 'i-knmp', 'icon-allow-overlap': true, 'icon-size': 1 } });
+  map.on('click', 'p-knmp', (e) => new maplibregl.Popup({ maxWidth: '300px' }).setLngLat(e.lngLat)
+    .setHTML(`<b>${esc(e.features[0].properties.Nama)}</b><br>Program bersyarat (Bab IV); Indikasi Program belum memuat program KNMP, jadi tidak ikut mesin waktu. Lihat Kesesuaian SHP no. 4.`).addTo(map));
+  map.on('mouseenter', 'p-knmp', () => { map.getCanvas().style.cursor = 'pointer'; });
+  map.on('mouseleave', 'p-knmp', () => { map.getCanvas().style.cursor = ''; });
   addNumbers(map, 'program');
   applyProgramMap();
 }

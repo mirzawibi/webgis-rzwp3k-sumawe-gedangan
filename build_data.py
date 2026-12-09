@@ -346,6 +346,37 @@ tel = rd(os.path.join(BW, 'Strukturs', 'Jaringan_Telekomunikasi.shp'))
 write_geojson(tel, 'telekom', [c for c in ['NAMOBJ', 'JNSRSR', 'STSJRN', 'REMARK'] if c in tel])
 irg = rd(os.path.join(BW, 'Strukturs', 'Jaringan_Sumber_Daya_Air.shp')); irg['geometry'] = irg.geometry.simplify(2)
 write_geojson(irg, 'irigasi', [c for c in ['NAMOBJ', 'JNSRSR', 'STSJRN', 'REMARK'] if c in irg])
+# lapisan struktur tambahan (Strukturs: Industri_Perikanan, Pariwisata, Pergaraman, KNMP, Ketenagalistrikan)
+irg['ORDE'] = irg['NAMOBJ'].str.replace('Jaringan Irigasi ', '', regex=False)
+write_geojson(irg, 'irigasi', [c for c in ['NAMOBJ', 'ORDE', 'REMARK'] if c in irg])
+ST_DIR = os.path.join(BW, 'Strukturs')
+def _desa_dekat(g):   # desa yang memuat titik; bila titik di pantai/luar poligon: desa terdekat
+    return DESA.loc[DESA.distance(g).idxmin(), 'desa']
+ip_ = rd(os.path.join(ST_DIR, 'Industri_Perikanan.shp'))
+KLS = {'PPI': 'ppi', 'Pusat Pengolahan Hasil Perikanan': 'pusat', 'Pembekuan Ikan': 'beku', 'Pengalengan Ikan': 'kaleng', 'Sarana Produksi Perikanan': 'sarana'}
+ip_ = ip_[ip_.layer != 'PPP'].copy()        # titik PPP asli tidak ditampilkan (PRD §2: pakai PPP_terkoreksi)
+ip_['KELAS'] = ip_.layer.map(KLS)
+ip_['desa'] = [_desa_dekat(g) for g in ip_.geometry]
+write_geojson(ip_, 'industri_titik', ['nama', 'layer', 'KELAS', 'desa'])
+pw = rd(os.path.join(ST_DIR, 'Pariwisata.shp'))
+pw['desa'] = [_desa_dekat(g) for g in pw.geometry]
+write_geojson(pw, 'pariwisata_titik', ['Name', 'desa'])
+pg_ = rd(os.path.join(ST_DIR, 'Pergaraman.shp'))
+pg_['desa'] = [_desa_dekat(g) for g in pg_.geometry]
+write_geojson(pg_, 'pergaraman_titik', ['Name', 'desa'])
+li = rd(os.path.join(ST_DIR, 'Jaringan_Ketenagalistrikan.shp'))
+li = li[li.Listrik == 'SUTR'].copy(); li['geometry'] = li.geometry.simplify(3)
+write_geojson(li, 'listrik', ['Listrik'])
+kn = rd(os.path.join(ST_DIR, 'KNMP.shp'))
+_ks = openpyxl.load_workbook(XLSX)['Kesesuaian SHP']
+_row = next(r for r in _ks.iter_rows(min_row=2, values_only=True) if r[1] and 'KNMP' in str(r[1]))
+kn['desa'] = [_desa_dekat(g) for g in kn.geometry]
+_tsr = rd(os.path.join(B4, 'data', 'bahaya_indeks', 'Tsunami.shp'))
+kn['TSUNAMI'] = [({1: 'rendah', 2: 'sedang', 3: 'tinggi'}.get(int(_tsr[_tsr.contains(g)].gridcode.max())) if _tsr.contains(g).any() else 'di luar kelas') for g in kn.geometry]
+kn['STATUS'] = 'bersyarat; tidak ada program KNMP di Indikasi Program (139 program tidak berubah)'
+kn['DATA_SHP'] = _row[2]; kn['RUJUKAN'] = _row[3]; kn['STATUS_KELOMPOK'] = _row[4]; kn['TINDAK_LANJUT'] = _row[5]
+kn['SUMBER'] = 'BAHAN WEBGIS/Strukturs/KNMP.shp; xlsx sheet Kesesuaian SHP no. 4'
+write_geojson(kn, 'knmp', ['Nama', 'desa', 'TSUNAMI', 'STATUS', 'DATA_SHP', 'RUJUKAN', 'STATUS_KELOMPOK', 'TINDAK_LANJUT', 'SUMBER'])
 log('struktur')
 
 # ------------------------------------------------------------------ 7. bahaya
@@ -445,6 +476,22 @@ extra_pal = OrderedDict([
     ('Nomor unsur struktur', ('#37474f', 'peta_ip.py rev01 (lingkaran nomor Peta Struktur/Tahap)')),
     ('Nomor unsur pola', ('#00695c', 'peta_ip.py rev01 (kotak nomor Peta Pola/Tahap)')),
 ])
+BH = 'BUKU HITAM (Pedoman Pemetaan RZ WP-3-K, KKP 2016)'
+for k, h, src_, ref, cara in [
+        ('PPI / TPI', '#000000', BH, 'Tabel L4.10 D.1 Pelabuhan Perikanan, hlm. 221', 'ikon ikan (bentuk dari legenda studio)'),
+        ('Rencana pusat pertumbuhan (desa pengolahan ikan)', '#ee6000', BH, 'Tabel L4.8 no. 9 Industri Kelautan dan Perikanan, hlm. 214', 'ikon rumah'),
+        ('Industri pembekuan ikan', '#ee6000', BH, 'Tabel L4.8 no. 9b Industri Pembekuan, hlm. 214', 'ikon kristal es'),
+        ('Industri pengalengan ikan', '#ee6000', BH, 'Tabel L4.8 no. 9b Industri Pengalengan, hlm. 215', 'ikon kaleng'),
+        ('Sarana produksi perikanan', '#ee6000', BH, 'Tabel L4.8 no. 9a Industri Pengolahan Perikanan, hlm. 214 (sarana produksi pengolahan ikan)', 'ikon kotak'),
+        ('Jaringan listrik SUTR', '#267300', BH, 'Tabel L4.3 B.5 Jaringan distribusi, hlm. 188', 'garis putus'),
+        ('Jaringan irigasi primer', '#000000', BH, 'Tabel L4.5 no. 10 Jaringan Irigasi, hlm. 191', 'garis tebal'),
+        ('Jaringan irigasi sekunder', '#000000', BH, 'Tabel L4.5 no. 10 Jaringan Irigasi, hlm. 191', 'garis putus'),
+        ('Jaringan irigasi tersier', '#000000', BH, 'Tabel L4.5 no. 10 Jaringan Irigasi, hlm. 191', 'garis titik-titik'),
+        ('Jalan lingkungan', '#b2b2ff', 'TIDAK ADA di BUKU HITAM — sementara warna Jalan lokal (lihat PERTANYAAN.md)', 'Tabel L4.2 hanya tol/arteri/kolektor/lokal', 'garis tipis'),
+        ('Jalan lain / belum terklasifikasi', '#b2b2ff', 'TIDAK ADA di BUKU HITAM — sementara warna Jalan lokal (lihat PERTANYAAN.md)', 'Tabel L4.2 hanya tol/arteri/kolektor/lokal', 'garis putus tipis'),
+        ('KNMP (Kampung Nelayan Merah Putih)', '#b33b35', 'TIDAK ADA di BUKU HITAM — warna dari legenda studio (gambar pengguna, 9 Des 2026)', '', 'ikon bintang')]:
+    pal[k] = dict(hex=h, rgb=[int(h[i:i + 2], 16) for i in (1, 3, 5)], sumber=src_, rujukan=ref, cara=cara, asal='tambahan build_data.py (Strukturs)')
+Q.append('KNMP tidak ada di BUKU HITAM; warna #b33b35 diambil dari gambar legenda studio. Jalan lingkungan dan jalan lain/belum terklasifikasi tidak ada di Tabel L4.2; sementara memakai warna jalan lokal dengan garis lebih tipis/putus.')
 for k, (h, s) in extra_pal.items():
     rgb = [int(h[i:i + 2], 16) for i in (1, 3, 5)]
     pal[k] = dict(hex=h, rgb=rgb, sumber=s, rujukan='', cara='', asal='tambahan build_data.py')
@@ -464,7 +511,8 @@ for kode in laut.KODE:
 for n in sorted(dz.NAMOBJ.unique()):
     KELAS_PAL['darat:' + n] = n
 for kel in ['Arteri', 'Kolektor', 'Lokal', 'Lingkungan', 'Belum Terklasifikasi']:
-    KELAS_PAL['jalan:' + kel] = {'Arteri': 'Jalan arteri', 'Kolektor': 'Jalan kolektor'}.get(kel, 'Jalan lokal')
+    KELAS_PAL['jalan:' + kel] = {'Arteri': 'Jalan arteri', 'Kolektor': 'Jalan kolektor', 'Lokal': 'Jalan lokal', 'Lingkungan': 'Jalan lingkungan'}.get(kel, 'Jalan lain / belum terklasifikasi')
+KELAS_PAL.update({'industri:ppi': 'PPI / TPI', 'industri:pusat': 'Rencana pusat pertumbuhan (desa pengolahan ikan)', 'industri:beku': 'Industri pembekuan ikan', 'industri:kaleng': 'Industri pengalengan ikan', 'industri:sarana': 'Sarana produksi perikanan', 'knmp': 'KNMP (Kampung Nelayan Merah Putih)', 'listrik': 'Jaringan listrik SUTR', 'irigasi:Primer': 'Jaringan irigasi primer', 'irigasi:Sekunder': 'Jaringan irigasi sekunder', 'irigasi:Tersier': 'Jaringan irigasi tersier', 'pariwisata_titik': 'Destinasi pantai', 'pergaraman_titik': 'Pergaraman'})
 KELAS_PAL.update({'karang': 'Terumbu karang', 'migrasi': 'Alur migrasi', 'sempadan': 'Sempadan pantai', 'garam': 'Pergaraman',
                   'tambak': 'Kawasan Perikanan Budi Daya', 'industri': 'Kawasan Peruntukan Industri', 'kpp': 'Pelabuhan perikanan (PPP/TPI, KPP)',
                   'pelabuhan': 'Pelabuhan lokal (Sendangbiru)', 'ppp': 'Pelabuhan perikanan (PPP/TPI, KPP)', 'evakuasi': 'Jalur evakuasi',

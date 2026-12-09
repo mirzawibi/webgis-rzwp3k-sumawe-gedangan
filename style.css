@@ -73,6 +73,8 @@ details.drawer summary { cursor: pointer; font-weight: 600; min-height: 36px; di
 .sw { display: inline-block; width: 16px; height: 12px; border: 1px solid rgba(0,0,0,.35); vertical-align: middle; flex: 0 0 auto; border-radius: 2px; }
 .sw.line { height: 0; border: 0; border-top-width: 3px; border-top-style: solid; width: 18px; }
 .sw.pt { width: 12px; height: 12px; border-radius: 50%; }
+.swi { width: 18px; height: 18px; vertical-align: middle; flex: 0 0 auto; display: inline-block; }
+#card-ruang h3 .swi { width: 24px; height: 24px; margin-right: .35rem; }
 
 /* info peta di atas peta */
 .map-title { position: absolute; z-index: 3; left: .6rem; top: .6rem; background: rgba(255,255,255,.94); border-radius: 8px; padding: .35rem .6rem;
@@ -86,6 +88,8 @@ details.drawer summary { cursor: pointer; font-weight: 600; min-height: 36px; di
 .info-panel h4 { margin: .5rem 0 .25rem; font-size: .85rem; }
 .leg-row { display: flex; align-items: center; gap: .45rem; padding: 2px 0; }
 .leg-row .sw { width: 22px; height: 14px; }
+.leg-row .sw.pt { width: 14px; height: 14px; margin: 0 4px; }
+.leg-row .swi { width: 20px; height: 20px; margin: 0 1px; }
 
 /* nomor unsur */
 .num { width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; color: #fff; font: 700 12px/1 Arial, sans-serif;
