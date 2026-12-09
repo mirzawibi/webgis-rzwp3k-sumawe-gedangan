@@ -378,6 +378,16 @@ kn['DATA_SHP'] = _row[2]; kn['RUJUKAN'] = _row[3]; kn['STATUS_KELOMPOK'] = _row[
 kn['SUMBER'] = 'BAHAN WEBGIS/Strukturs/KNMP.shp; xlsx sheet Kesesuaian SHP no. 4'
 write_geojson(kn, 'knmp', ['Nama', 'desa', 'TSUNAMI', 'STATUS', 'DATA_SHP', 'RUJUKAN', 'STATUS_KELOMPOK', 'TINDAK_LANJUT', 'SUMBER'])
 log('struktur')
+# ---- #cerita (M4): salin angka bersumber dari atlas Bab IV v2 (const K) dan konsep.json (Bab VII S-2); tidak menambah angka
+_atl = open(os.path.join(B4, 'output', 'atlas', 'index.html'), encoding='utf-8').read()
+_i = _atl.index('const K = ') + len('const K = ')
+_K, _ = json.JSONDecoder().raw_decode(_atl[_i:])
+_kj = json.load(open(os.path.join(B4, 'data', 'konsep.json'), encoding='utf-8'))
+write_json(dict(
+    _catatan='Disalin apa adanya dari Claude outputs/Bab_IV_v2/output/atlas/index.html (objek K: sumber Bab IV) dan Claude outputs/Bab_IV_v2/data/konsep.json (bab7.s2: Bab VII). Tidak ada angka baru.',
+    konsep=_K['konsep'], unsur=_K['unsur'], angka_kunci=_K['angka_kunci'], angka_kunci_tab1=_K['angka_kunci_tab1'], desa=_K['desa'],
+    tsunami_per_desa=_K['tsunami_per_desa_tabel_2_36'], komposisi_500m=_K['komposisi_500m'], teori=_K['teori'], integrasi_BE=_K['integrasi_BE'],
+    kebijakan=_K['kebijakan'], strategi=_K['strategi'], cerita_atlas=_K['cerita'], s2=_kj['bab7']['s2']), 'cerita.json')
 
 # ------------------------------------------------------------------ 7. bahaya
 KELAS = {1: 'rendah', 2: 'sedang', 3: 'tinggi'}
@@ -491,6 +501,26 @@ for k, h, src_, ref, cara in [
         ('Jalan lain / belum terklasifikasi', '#b2b2ff', 'TIDAK ADA di BUKU HITAM — sementara warna Jalan lokal (lihat PERTANYAAN.md)', 'Tabel L4.2 hanya tol/arteri/kolektor/lokal', 'garis putus tipis'),
         ('KNMP (Kampung Nelayan Merah Putih)', '#b33b35', 'TIDAK ADA di BUKU HITAM — warna dari legenda studio (gambar pengguna, 9 Des 2026)', '', 'ikon bintang')]:
     pal[k] = dict(hex=h, rgb=[int(h[i:i + 2], 16) for i in (1, 3, 5)], sumber=src_, rujukan=ref, cara=cara, asal='tambahan build_data.py (Strukturs)')
+ST4 = 'studio Bab IV v2 (Claude outputs/Bab_IV_v2/src/style.py, 32_peta_konsep_v3.py) — tidak ada di SUMBER_SIMBOLOGI.md'
+for k, h, ref, cara in [
+        ('Koridor olahan', '#ea580c', 'PALET U3_aliran_nilai; C_OLAH', 'garis tebal'),
+        ('Koridor pemasaran', '#7c2d12', 'C_PASAR', 'garis putus'),
+        ('Rute wisata antarklaster', '#7c3aed', 'PALET wisata_pantai', 'garis titik-titik'),
+        ('Akses pantai', '#7c3aed', 'PALET wisata_pantai (akses, tipis)', 'garis tipis'),
+        ('Klaster wisata', '#7c3aed', 'PALET wisata_pantai', 'isian transparan'),
+        ('Destinasi pantai (konsep)', '#7c3aed', 'PALET wisata_pantai', 'titik'),
+        ('Penempatan: hanya fungsi tepi air', '#dc2626', 'ATURAN_PENEMPATAN tepi_air', 'isian'),
+        ('Penempatan: penyangga/lindung', '#15803d', 'ATURAN_PENEMPATAN lindung', 'isian'),
+        ('Penempatan: bukan untuk simpul', '#a16207', 'ATURAN_PENEMPATAN tidak_simpul', 'isian'),
+        ('Penempatan: boleh simpul/fasilitas', '#0f766e', 'ATURAN_PENEMPATAN boleh', 'isian'),
+        ('Konsep: simpul jangkar', '#1d4ed8', 'PALET U1_jangkar', 'isian desa'),
+        ('Konsep: simpul utama', '#0f766e', 'PALET U2_simpul_desa', 'isian desa'),
+        ('Konsep: simpul pendukung', '#5eead4', 'PALET U2_pendukung', 'isian desa'),
+        ('Unsur U1', '#1d4ed8', 'UNSUR_WARNA U1', 'grafik'), ('Unsur U2', '#0f766e', 'UNSUR_WARNA U2', 'grafik'),
+        ('Unsur U3', '#ea580c', 'UNSUR_WARNA U3', 'grafik'), ('Unsur U4', '#dc2626', 'UNSUR_WARNA U4', 'grafik'), ('Netral', '#64748b', 'PALET netral', 'grafik'),
+        ('Skenario S-0', '#94a3b8', 'netral (grafik)', 'garis'), ('Skenario S-1', '#64748b', 'PALET netral', 'garis'), ('Skenario S-2', '#ea580c', 'PALET U3_aliran_nilai', 'garis tebal')]:
+    pal[k] = dict(hex=h, rgb=[int(h[i:i + 2], 16) for i in (1, 3, 5)], sumber=ST4, rujukan=ref, cara=cara, asal='tambahan build_data.py (#cerita)')
+Q.append('Warna lapisan konsep #cerita (koridor, klaster, penempatan, hierarki konsep, skenario) diambil dari studio Bab IV v2, bukan SUMBER_SIMBOLOGI.md.')
 Q.append('KNMP tidak ada di BUKU HITAM; warna #b33b35 diambil dari gambar legenda studio. Jalan lingkungan dan jalan lain/belum terklasifikasi tidak ada di Tabel L4.2; sementara memakai warna jalan lokal dengan garis lebih tipis/putus.')
 for k, (h, s) in extra_pal.items():
     rgb = [int(h[i:i + 2], 16) for i in (1, 3, 5)]

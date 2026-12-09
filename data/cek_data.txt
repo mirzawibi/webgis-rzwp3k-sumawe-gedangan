@@ -1,4 +1,4 @@
-CEK DATA WebGIS — 2026-12-09 11:28 (build_data.py)
+CEK DATA WebGIS — 2026-12-09 11:41 (build_data.py)
 ======================================================================
 LULUS bagian data peta_ip.py mereproduksi program_fitur.csv Peta IP persis (353 baris)
 LULUS total program 139, kode unik: 139 / 139
@@ -16,7 +16,7 @@ LULUS luas pergaraman 40.53 ha (±40,53)
 LULUS setiap kelas tampil punya entri palette.json (77 kelas); tanpa entri: []
 LULUS setiap file ≤ 6 MB; terbesar pola_darat.geojson 2.00 MB
 
-Ukuran data total: 7.58 MB (43 file)
+Ukuran data total: 7.60 MB (44 file)
   pola_darat.geojson                 2.003 MB
   jalan.geojson                      1.085 MB
   listrik.geojson                    0.905 MB
@@ -37,10 +37,11 @@ Ukuran data total: 7.58 MB (43 file)
   penyangga_tk.geojson               0.038 MB
   irigasi.geojson                    0.027 MB
   lokasi.png                         0.024 MB
+  palette.json                       0.023 MB
   unsur.json                         0.022 MB
   stats.json                         0.021 MB
-  palette.json                       0.017 MB
   unsur_titik.geojson                0.017 MB
+  cerita.json                        0.013 MB
   konsep_pantai.geojson              0.009 MB
   pantai_svg.json                    0.008 MB
   simpul.geojson                     0.006 MB

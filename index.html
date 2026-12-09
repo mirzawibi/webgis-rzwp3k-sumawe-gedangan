@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
-<link href="style.css?v=14" rel="stylesheet">
+<link href="style.css?v=15" rel="stylesheet">
 </head>
 <body>
 <nav id="nav" aria-label="Navigasi seksi">
@@ -21,6 +21,7 @@
     <a href="#program" data-sec="program">Program</a>
     <a href="#desa" data-sec="desa">Desa</a>
     <a href="#risiko" data-sec="risiko">Risiko</a>
+    <a href="#cerita" data-sec="cerita">Cerita</a>
     <a href="#konflik" data-sec="konflik">Konflik</a>
     <a href="#tentang" data-sec="tentang">Tentang</a>
   </div>
@@ -47,6 +48,7 @@
     </div>
     <a class="btn primary" href="#ruang">Langsung ke peta</a>
     <a class="btn ghost" href="#program">Mesin waktu program</a>
+    <button class="btn ghost" id="btn-present" type="button">Mode presentasi</button>
   </div>
 </section>
 
@@ -85,6 +87,7 @@
         <div class="map-title" id="title-ruang">Peta Struktur Ruang<small>RZWP3K Kec. Sumbermanjing Wetan dan Gedangan</small></div>
         <div class="map-tools">
           <button class="btn small" data-info="ruang" aria-expanded="false">Legenda dan info peta</button>
+          <button class="btn small" id="btn-3d" aria-pressed="false" title="Citra satelit dan relief 3D (bawaan 2D)">3D satelit</button>
         </div>
         <div class="info-panel" id="info-ruang"></div>
         <div class="card" id="card-ruang" role="dialog" aria-label="Kartu unsur"></div>
@@ -155,6 +158,28 @@
   </div>
 </section>
 
+<!-- ============ CERITA ============ -->
+<section id="cerita" class="sec" aria-labelledby="h-cerita">
+  <div class="wrap">
+    <h2 id="h-cerita">Cerita konsep</h2>
+    <p class="lead" id="cerita-lead"></p>
+    <div class="story">
+      <div class="story-steps" id="story-steps"></div>
+      <div class="story-sticky">
+        <div class="map-box" id="box-cerita">
+          <div class="map" id="map-cerita" role="region" aria-label="Peta cerita konsep"></div>
+          <div class="map-title" id="title-cerita">Konsep<small></small></div>
+          <div class="story-leg" id="leg-cerita" aria-label="Legenda langkah ini"></div>
+        </div>
+      </div>
+    </div>
+    <h3 style="margin-top:2.2rem">Dari unsur konsep ke tahap dan jenis peta (139 program)</h3>
+    <p style="margin:.2rem 0 .6rem;font-size:.92rem;color:var(--muted)">Lebar aliran = jumlah program. Setiap program dihitung sekali: unsur konsep → tahap mulai → peta tempat programnya digambar.</p>
+    <div class="chart" id="sankey" style="height:440px" role="img" aria-label="Diagram Sankey 139 program dari unsur konsep ke tahap dan jenis peta"></div>
+    <p class="src">Sumber: program.json (Indikasi Program (Revisi Konsep).xlsx: kolom unsur konsep, tahap, peta).</p>
+  </div>
+</section>
+
 <!-- ============ KONFLIK ============ -->
 <section id="konflik" class="sec" aria-labelledby="h-konflik" style="min-height:auto">
   <div class="wrap">
@@ -197,12 +222,16 @@
 </section>
 <footer>Rencana studio RZWP3K — bukan dokumen berlaku · Data EPSG:32749, tampilan Web Mercator · Dibangun dari Peta IP rev02 (9 Desember 2026)</footer>
 
+<div id="present" hidden role="dialog" aria-label="Mode presentasi" aria-live="polite">
+  <div class="pcap"><div class="pmeta"><span id="p-n"></span><span class="pkeys">← → atau spasi · Esc keluar</span></div><h3 id="p-title"></h3><p id="p-text"></p></div>
+  <div class="pbar"><button id="p-prev" class="btn small" aria-label="Sebelumnya">←</button><button id="p-next" class="btn small primary" aria-label="Berikutnya">→</button><button id="p-exit" class="btn small" aria-label="Keluar mode presentasi">Keluar</button></div>
+</div>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="m-title">
   <div class="box"><button class="x" aria-label="Tutup kartu program">×</button><div id="m-body"></div></div>
 </div>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js" defer></script>
-<script type="module" src="app.js?v=14"></script>
+<script type="module" src="app.js?v=15"></script>
 </body>
 </html>

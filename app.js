@@ -299,6 +299,7 @@ function buildRuang(map) {
   addLabels(map);
   applyRuang();
   if (ST.unsur) highlight(ST.unsur);
+  if (ST.d3) set3D(true);
 }
 
 // nomor unsur (penanda HTML) di titik yang sama dengan peta cetak
@@ -797,10 +798,17 @@ function renderRisikoPanel() {
 
 // ------------------------------------------------------------------ #konflik
 function renderKonflik() {
-  const K = [['Pulau Sempu', ['19.1'], 'P:CA'], ['Pasir besi Pantai Wonogoro', ['19.4'], 'P:WON'], ['Perairan Sendang Biru', ['19.2', '19.3'], 'P:W']];
-  $('#konflik-grid').innerHTML = K.map(([t, codes, key]) => {
+  const K = [['Pulau Sempu', ['19.1'], 'P:CA', 'Wisata alam bawah laut (subzona KPU-W-BL/01) dan kunjungan wisata dengan perlindungan Cagar Alam Pulau Sempu.',
+      'Subzona KPU-W-BL/01 dihapus; larangan wisata di Cagar Alam diawasi; selam dan snorkeling hanya di zona pariwisata KPU-W/07.'],
+    ['Pasir besi Pantai Wonogoro', ['19.4'], 'P:WON', 'Tambang pasir besi eksisting (±11,82 ha) dengan pantai berpasir tempat penyu bertelur.',
+      'Tambang dikendalikan tanpa perluasan, diawasi, direklamasi, dan pantai berpasir dipulihkan.'],
+    ['Perairan Sendang Biru', ['19.2', '19.3'], 'P:W', 'Perahu wisata, kapal ikan, dan alur pelayaran nasional memakai perairan yang sama.',
+      'Jalur dan zonasi perahu wisata ditata (daerah tambat, standar keselamatan); pemanfaatan perairan dikoordinasikan dengan alur pelayaran nasional, dan koridor alur serta daerah labuh disosialisasikan.']];
+  $('#konflik-grid').innerHTML = K.map(([t, codes, key, tabrak, putus]) => {
     const ps = codes.map((c) => D.PR[c]).filter(Boolean); const u = D.U[key];
     return `<div class="desa-card"><h3>${esc(t)}</h3>
+      <dl class="kf"><dt>Yang bertabrakan</dt><dd>${esc(tabrak)}</dd><dt>Keputusan rencana</dt><dd>${esc(putus)}</dd></dl>
+      <p style="font-size:.76rem;color:var(--muted);margin:0 0 .5rem">Diringkas dari kolom rincian program ${codes.join(', ')} (xlsx).</p>
       ${ps.map((p) => `<p style="margin:.2rem 0"><span class="chip ${TCLS[p.TAHAP_MULAI]}">Th ${p.TAHAP_MULAI}</span><b>${p.kode}</b> ${esc(p.nomenklatur)}</p><p style="margin:.1rem 0 .5rem;font-size:.9rem">${esc(p.rincian)}</p>
         <p style="font-size:.8rem;color:var(--muted);margin:0 0 .5rem">Lokasi: ${esc(p.lokasi)} · Kewenangan: ${esc(p.kewenangan)} · ${esc(p.instansi)}</p>`).join('')}
       <p>${codes.map((c) => `<button class="btn small line" data-p="${c}">Kartu ${c}</button>`).join(' ')} ${u ? `<button class="btn small line" data-goto="${key}">Peta Pola no. ${u.no}</button>` : ''}</p>
@@ -886,7 +894,7 @@ function initNav() {
   secs.forEach((s) => io.observe(s));
   $$('#nav .links a').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); document.getElementById(a.dataset.sec).scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth' }); }));
   const mo = new IntersectionObserver((ents) => { for (const e of ents) if (e.isIntersecting) ensureMap(e.target.id.replace('box-', '')); }, { rootMargin: '300px 0px' });
-  ['ruang', 'program', 'risiko'].forEach((id) => mo.observe($('#box-' + id)));
+  ['ruang', 'program', 'risiko', 'cerita'].forEach((id) => mo.observe($('#box-' + id)));
 }
 function bindGlobal() {
   document.addEventListener('click', (e) => {
@@ -903,8 +911,227 @@ function bindGlobal() {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeModal(); if (cardEl().classList.contains('open')) closeCard(); } });
 }
 
+// ------------------------------------------------------------------ #cerita (M4): scrollytelling 6 langkah, angka dari cerita.json (Bab IV/VII)
+let CER = null; let STEP = 0; const CSTEPS = [];
+function landBox() {
+  const b = [180, 90, -180, -90];
+  for (const v of Object.values(D.stats.desa)) { b[0] = Math.min(b[0], v.bbox[0]); b[1] = Math.min(b[1], v.bbox[1]); b[2] = Math.max(b[2], v.bbox[2]); b[3] = Math.max(b[3], v.bbox[3]); }
+  return b;
+}
+const lsw = (col, dash, w = 3) => `<span class="sw line" style="border-top:${w}px ${dash || 'solid'} ${col}"></span>`;
+function ceritaSteps() {
+  const K = CER; const ak = K.angka_kunci; const s2 = K.s2;
+  const hc = { jangkar: 0, utama: 0, pendukung: 0 };
+  for (const d of K.desa) hc[d.hierarki.startsWith('pendukung') ? 'pendukung' : d.hierarki] += 1;
+  const T = (n) => K.teori.inti.find((t) => t.nama.includes(n));
+  const pen = D.cerPen || [];
+  const PEN = [['tepi_air', 'Hanya fungsi tepi air'], ['lindung', 'Penyangga/lindung'], ['tidak_simpul', 'Bukan untuk simpul'], ['boleh', 'Boleh simpul/fasilitas']];
+  const penKey = { tepi_air: 'Penempatan: hanya fungsi tepi air', lindung: 'Penempatan: penyangga/lindung', tidak_simpul: 'Penempatan: bukan untuk simpul', boleh: 'Penempatan: boleh simpul/fasilitas' };
+  const legPPP = ['PPP Pondokdadap', iconSw('i-ppp'), 'pt'];
+  const legOlah = ['Koridor olahan', lsw(C('Koridor olahan'), 'solid', 4), 'line'];
+  const legPasar = ['Koridor pemasaran', lsw(C('Koridor pemasaran'), 'dashed', 2), 'line'];
+  const legWis = ['Rute wisata antarklaster', lsw(C('Rute wisata antarklaster'), 'dotted', 2), 'line'];
+  const legPantai = ['Destinasi pantai', sw('pt', C('Destinasi pantai (konsep)'), '#fff'), 'pt'];
+  return [
+    { id: 1, tag: 'Diagnosis', h: 'Satu kutub menanggung semuanya', big: `${ak.nelayan_desa_pesisir_SW.persen}%`,
+      body: `<p>${fmt(ak.nelayan_desa_pesisir_SW.tambakrejo, 0)} dari ${fmt(ak.nelayan_desa_pesisir_SW.total, 0)} nelayan desa pesisir Sumbermanjing Wetan ada di Tambakrejo, tempat PPP Pondokdadap dan TPI Sendang Biru. UMKM ikan hanya ${esc(ak.umkm_ikan.sw_empat_desa)} di empat desa pesisir SW.</p>`,
+      teori: `${esc(T('Growth pole').nama)} — ${esc(T('Growth pole').sitasi)}: ${esc(T('Growth pole').peran.toLowerCase())}.`, src: 'Bab IV §6.1',
+      layers: ['k-tamb', 'k-ppp', 'k-tpi'], box: () => D.stats.desa.Tambakrejo.bbox,
+      leg: [['Tambakrejo (simpul jangkar)', sw('fill', C('Konsep: simpul jangkar')), 'fill'], legPPP, ['TPI Sendang Biru', iconSw('i-ppi'), 'pt']] },
+    { id: 2, tag: 'Lapis batasan', h: 'Simpul itu juga yang paling rawan', big: `${fmt(ak.tsunami_tinggi_ha.persen_Tambakrejo, 1)}%`,
+      body: `<p>Tambakrejo menanggung ${fmt(ak.tsunami_tinggi_ha.Tambakrejo)} ha tsunami kelas tinggi, ${fmt(ak.tsunami_tinggi_ha.persen_Tambakrejo, 1)}% dari ${fmt(ak.tsunami_tinggi_ha.SW)} ha di SW (Tabel 2.36). Di sekitar pantai, 11 dari 14 titik ≥ 90% Hutan Lindung dalam radius 500 m dan 12 dari 14 tanpa permukiman: pantai bukan tempat membangun.</p>
+        <ul>${pen.map((p) => `<li>${esc(p.label)}: ${fmt(p.luas_ha, 0)} ha</li>`).join('')}</ul><p style="font-size:.88rem">Strategi 3: ${esc(K.strategi['3'])}.</p>`,
+      teori: `${esc(T('Land-use').nama)} — ${esc(T('Land-use').sitasi)}: ${esc(T('Land-use').peran.toLowerCase())}.`, src: 'Bab IV §6.1, §4.3.2; Tabel 2.36; luas kelas penempatan = hitungan SHP studio Bab IV',
+      layers: ['k-pen', 'k-pantai'], box: landBox,
+      leg: [...PEN.map(([k, l]) => [l, sw('fill', C(penKey[k])), 'fill']), legPantai] },
+    { id: 3, tag: 'Lapis struktur', h: 'Desa berbagi peran, dihubungkan koridor', big: `${hc.jangkar} · ${hc.utama} · ${hc.pendukung}`,
+      body: `<p>${hc.jangkar} simpul jangkar, ${hc.utama} simpul utama, ${hc.pendukung} simpul pendukung. Koridor olahan mengalirkan bahan dari PPP ke desa pengolah; koridor pemasaran membawa hasil KUB desa ke PPP. ${ak.destinasi_pantai.di_luar_tambakrejo} dari ${ak.destinasi_pantai.total_tabel_3_7} destinasi pantai ada di luar Tambakrejo, dikelompokkan dalam klaster wisata barat, tengah, dan timur.</p>
+        <ul>${K.desa.map((d) => `<li><b>${esc(d.desa)}</b> (${esc(d.hierarki)}): ${esc(d.peran)}</li>`).join('')}</ul>`,
+      teori: `${esc(T('Regional network').nama)} — ${esc(T('Regional network').sitasi)}: ${esc(T('Regional network').peran.toLowerCase())}.`, src: 'Bab IV §4 (peran desa konsep); Tabel 2.19',
+      layers: ['k-hier', 'k-kls', 'k-akses', 'k-wis', 'k-pasar', 'k-olah', 'k-pantai', 'k-ppp'], box: landBox,
+      leg: [['Simpul jangkar', sw('fill', C('Konsep: simpul jangkar')), 'fill'], ['Simpul utama', sw('fill', C('Konsep: simpul utama')), 'fill'], ['Simpul pendukung', sw('fill', C('Konsep: simpul pendukung')), 'fill'],
+        ['Klaster wisata', sw('fill', C('Klaster wisata') + '33', C('Klaster wisata')), 'fill'], legOlah, legPasar, legWis, legPantai] },
+    { id: 4, tag: 'Lapis laut', h: 'Laut sehat sebagai dasar blue economy', big: 'Blue economy',
+      body: `<ul>${K.integrasi_BE.map((r) => `<li><b>${esc(r.arah_kebijakan)}</b> (${esc(r.unsur.join(', '))}): ${esc(r.bentuk_di_wilayah)}</li>`).join('')}</ul>`,
+      teori: K.teori.paradigma.map((t) => `${esc(t.nama)} — ${esc(t.sitasi)}: ${esc(t.peran)}`).join('<br>'), src: 'Bab IV (integrasi blue economy); Ditjen PSDKP (2025)',
+      layers: ['k-ptp', 'k-ptpd', 'k-kkp', 'k-em', 'k-kar', 'k-ppp'], box: () => D.stats.bbox_wilayah,
+      leg: [['Perikanan tangkap pelagis KPU-PT-P', sw('fill', C('KPU-PT-P')), 'fill'], ['Pelagis-demersal KPU-PT-PD', sw('fill', C('KPU-PT-PD')), 'fill'], ['KKP3K', sw('pat', DOTS(C('KK-PA-KKP3K'), '#fff')), 'fill'],
+        ['Ekosistem mangrove EM/01', sw('fill', C('KK-PA-EM')), 'fill'], ['Terumbu karang', sw('fill', C('Terumbu karang')), 'fill'], legPPP] },
+    { id: 5, tag: 'Skenario', h: 'S-2: tangkapan ditahan, nilai tambah dinaikkan', big: `${fmt(s2.wp_batas_ton / 1000, 2)} ribu ton`,
+      body: `<p>S-2 menahan produksi tangkap WP di ${fmt(s2.wp_batas_ton)} ton mulai ${s2.batas_sejak} (dasar: ${esc(s2.dasar_batas)}); tahun 2025: ${fmt(s2.wp_2025_ton)} ton. Pertumbuhan datang dari nilai tambah: nilai PPP Rp${fmt(s2.ppp_nilai_2025_miliar, 1)} → Rp${fmt(s2.ppp_nilai_s2_miliar, 1)} miliar (harga tetap); puncak bulanan PPP ${fmt(s2.ppp_puncak_2025_ton, 0)} → ±${fmt(s2.ppp_puncak_s2_ton, 0)} ton.</p>
+        <div class="chart" id="chart-s2" role="img" aria-label="Grafik proyeksi produksi tangkap S-0, S-1, S-2"></div>`,
+      teori: 'S-0 tren CAGR (pembanding), S-1 business as usual, S-2 pertumbuhan terkendali (direkomendasikan).', src: s2.sumber,
+      layers: ['k-olah', 'k-pasar', 'k-ppp', 'k-tpi', 'k-hier'], box: landBox,
+      leg: [legOlah, legPasar, legPPP] },
+    { id: 6, tag: 'Jelajahi sendiri', h: 'Konsep utuh', big: '',
+      body: `<p><b>${esc(K.konsep.nama)}</b></p><p>${Object.entries(K.unsur).map(([k, u]) => `${k} ${esc(u.nama)} (strategi ${esc(u.strategi)})`).join(' · ')}</p>
+        <div class="btns"><button class="btn small line" data-jump="ruang:struktur">Peta struktur</button><button class="btn small line" data-jump="ruang:pola">Peta pola</button>
+        <button class="btn small line" data-jump="program">Mesin waktu program</button><button class="btn small line" data-jump="desa">Profil desa</button><button class="btn small line" data-jump="risiko">Risiko</button></div>`,
+      teori: '', src: 'Bab IV (nama konsep, unsur U1–U4)',
+      layers: ['k-hier', 'k-olah', 'k-pasar', 'k-wis', 'k-pantai', 'k-ppp', 'k-tpi', 'k-penline'], box: landBox,
+      leg: [['Simpul jangkar / utama / pendukung', `${sw('fill', C('Konsep: simpul jangkar'))}${sw('fill', C('Konsep: simpul utama'))}${sw('fill', C('Konsep: simpul pendukung'))}`, 'fill'],
+        legOlah, legWis, ['Batas kelas tsunami tinggi (hanya tepi air)', lsw(C('Penempatan: hanya fungsi tepi air'), 'solid', 2), 'line'], legPPP] },
+  ];
+}
+async function renderCerita() {
+  try { CER = await j('cerita.json'); const pen = await j('konsep_penempatan.geojson'); D.cerPen = pen.features.map((f) => f.properties); } catch (e) { $('#story-steps').innerHTML = '<p>data belum tersedia</p>'; return; }
+  $('#cerita-lead').innerHTML = `<b>${esc(CER.konsep.nama)}</b>. Enam langkah dari diagnosis ke konsep. Angka hanya yang tertulis di Bab IV dan Bab VII.`;
+  CSTEPS.length = 0; CSTEPS.push(...ceritaSteps());
+  $('#story-steps').innerHTML = CSTEPS.map((s) => `<article class="step" data-step="${s.id}" id="step-${s.id}"><div class="no">Langkah ${s.id} · ${esc(s.tag)}</div><h3>${esc(s.h)}</h3>
+    ${s.big ? `<div class="big">${s.big}</div>` : ''}${s.body}${s.teori ? `<div class="teori">${s.teori}</div>` : ''}<div class="src">Sumber: ${esc(s.src)}</div></article>`).join('');
+  const io = new IntersectionObserver((ents) => { for (const e of ents) if (e.isIntersecting) setStep(+e.target.dataset.step); }, { rootMargin: '-40% 0px -50% 0px' });
+  $$('.step').forEach((el) => io.observe(el));
+  $('#story-steps').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-jump]'); if (!b) return;
+    const [sec, mode] = b.dataset.jump.split(':'); if (mode) setMode(mode);
+    document.getElementById(sec).scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth' });
+  });
+  drawS2(); renderSankey();
+}
+function drawS2() {
+  const el = $('#chart-s2'); if (!el) return;
+  const go = () => {
+    if (!window.echarts) return; const s2 = CER.s2;
+    const ch = echarts.getInstanceByDom(el) || echarts.init(el, null, { renderer: 'svg' });
+    const ser = (k, n, w) => ({ name: n, type: 'line', data: s2.proyeksi.map((r) => r[k] / 1000), symbolSize: 5, lineStyle: { width: w, color: C('Skenario ' + n) }, itemStyle: { color: C('Skenario ' + n) } });
+    ch.setOption({ animation: !REDUCED, grid: { left: 42, right: 12, top: 28, bottom: 24 }, legend: { top: 0, textStyle: { fontSize: 11 } },
+      tooltip: { trigger: 'axis', valueFormatter: (v) => fmt(v, 2) + ' ribu ton' },
+      xAxis: { type: 'category', data: s2.proyeksi.map((r) => r.tahun) }, yAxis: { type: 'value', name: 'ribu ton', nameTextStyle: { fontSize: 10 }, axisLabel: { fontSize: 10 } },
+      series: [ser('S0', 'S-0', 1.5), ser('S1', 'S-1', 1.5), ser('S2', 'S-2', 3.2)] });
+  };
+  if (window.echarts) go(); else window.addEventListener('load', go, { once: true });
+}
+function renderSankey() {
+  const el = $('#sankey');
+  const go = () => {
+    if (!window.echarts) return;
+    const lab = (k) => (k === 'Penunjang' ? 'Penunjang RTRW' : (D.P.unsur_konsep[k].match(/^[A-E]\.\s*(U\d [^.]*)/) || [, k])[1]);
+    const pk = { struktur: 'Peta Struktur', pola: 'Peta Pola', nonfisik: 'Nonfisik' };
+    const L = {}; const add = (a, b) => { const k = a + '|' + b; L[k] = (L[k] || 0) + 1; };
+    for (const p of D.P.program) { add(lab(p.unsur_konsep), 'Tahap ' + p.TAHAP_MULAI); add('Tahap ' + p.TAHAP_MULAI, pk[p.PETA]); }
+    const ucol = (k) => C(k === 'Penunjang' ? 'Netral' : 'Unsur ' + k);
+    const nodes = [...Object.keys(D.P.unsur_konsep).map((k) => ({ name: lab(k), itemStyle: { color: ucol(k) } })),
+      ...TAHAP.map((t) => ({ name: 'Tahap ' + t, itemStyle: { color: C('Netral') } })), ...Object.values(pk).map((n) => ({ name: n, itemStyle: { color: C('Netral') } }))];
+    const links = Object.entries(L).map(([k, v]) => { const [s, t] = k.split('|'); return { source: s, target: t, value: v }; });
+    const ch = echarts.getInstanceByDom(el) || echarts.init(el, null, { renderer: 'svg' });
+    ch.setOption({ animation: !REDUCED, tooltip: { trigger: 'item', formatter: (p) => (p.dataType === 'edge' ? `${p.data.source} → ${p.data.target}: ${p.data.value} program` : `${p.name}: ${p.value} program`) },
+      series: [{ type: 'sankey', left: 10, right: MOBILE ? 90 : 130, top: 10, bottom: 10, nodeWidth: 14, nodeGap: 10, emphasis: { focus: 'adjacency' }, label: { fontSize: MOBILE ? 10 : 12, color: '#1F2933' },
+        lineStyle: { color: 'source', opacity: .32, curveness: .5 }, data: nodes, links }] });
+  };
+  if (window.echarts) go(); else window.addEventListener('load', go, { once: true });
+}
+function buildCerita(map) {
+  ['desa', 'batas', 'konsep_desa', 'konsep_penempatan', 'konsep_koridor', 'konsep_klaster', 'konsep_pantai', 'pola_laut', 'karang', 'unsur_titik'].forEach((n) => src(map, n));
+  const L = (o) => map.addLayer(o); const K = ['get', 'KODE'];
+  L({ id: 'k-laut', type: 'fill', source: 'pola_laut', paint: { 'fill-color': '#cfe3ee', 'fill-opacity': .55 } });
+  L({ id: 'k-desa', type: 'fill', source: 'desa', paint: { 'fill-color': '#f3efe6', 'fill-opacity': .75 } });
+  L({ id: 'k-pen', type: 'fill', source: 'konsep_penempatan', paint: { 'fill-color': ['match', ['get', 'kode'], 'tepi_air', C('Penempatan: hanya fungsi tepi air'), 'lindung', C('Penempatan: penyangga/lindung'), 'tidak_simpul', C('Penempatan: bukan untuk simpul'), C('Penempatan: boleh simpul/fasilitas')],
+    'fill-opacity': ['match', ['get', 'kode'], 'boleh', .2, .6] } });
+  L({ id: 'k-ptp', type: 'fill', source: 'pola_laut', filter: ['==', K, 'KPU-PT-P'], paint: { 'fill-color': C('KPU-PT-P'), 'fill-opacity': .75 } });
+  L({ id: 'k-ptpd', type: 'fill', source: 'pola_laut', filter: ['==', K, 'KPU-PT-PD'], paint: { 'fill-color': C('KPU-PT-PD'), 'fill-opacity': .85 } });
+  L({ id: 'k-kkp', type: 'fill', source: 'pola_laut', filter: ['in', 'KKP3K', K], paint: { 'fill-pattern': 'p-kkp' } });
+  L({ id: 'k-em', type: 'fill', source: 'pola_laut', filter: ['in', 'EM/', K], paint: { 'fill-color': C('KK-PA-EM') } });
+  L({ id: 'k-kar', type: 'fill', source: 'karang', paint: { 'fill-color': C('Terumbu karang'), 'fill-opacity': .9 } });
+  const hier = ['match', ['get', 'hierarki'], 'jangkar', C('Konsep: simpul jangkar'), 'utama', C('Konsep: simpul utama'), C('Konsep: simpul pendukung')];
+  L({ id: 'k-hier', type: 'fill', source: 'konsep_desa', paint: { 'fill-color': hier, 'fill-opacity': .5 } });
+  L({ id: 'k-tamb', type: 'fill', source: 'konsep_desa', filter: ['==', ['get', 'desa'], 'Tambakrejo'], paint: { 'fill-color': C('Konsep: simpul jangkar'), 'fill-opacity': .45 } });
+  L({ id: 'k-kls', type: 'fill', source: 'konsep_klaster', paint: { 'fill-color': C('Klaster wisata'), 'fill-opacity': .14, 'fill-outline-color': C('Klaster wisata') } });
+  L({ id: 'k-dline', type: 'line', source: 'batas', filter: ['==', ['get', 'jenis'], 'desa'], paint: { 'line-color': '#90a4ae', 'line-width': .6 } });
+  L({ id: 'k-penline', type: 'line', source: 'konsep_penempatan', filter: ['==', ['get', 'kode'], 'tepi_air'], paint: { 'line-color': C('Penempatan: hanya fungsi tepi air'), 'line-width': 1.4 } });
+  const JN = ['get', 'jenis'];
+  L({ id: 'k-akses', type: 'line', source: 'konsep_koridor', filter: ['==', JN, 'akses'], paint: { 'line-color': C('Akses pantai'), 'line-width': .9, 'line-opacity': .75 } });
+  L({ id: 'k-wis', type: 'line', source: 'konsep_koridor', filter: ['==', JN, 'wisata'], layout: { 'line-cap': 'round' }, paint: { 'line-color': C('Rute wisata antarklaster'), 'line-width': 2, 'line-dasharray': [.5, 2] } });
+  L({ id: 'k-olah', type: 'line', source: 'konsep_koridor', filter: ['==', JN, 'olahan'], layout: { 'line-cap': 'round' }, paint: { 'line-color': C('Koridor olahan'), 'line-width': 4, 'line-opacity': .9 } });
+  L({ id: 'k-pasar', type: 'line', source: 'konsep_koridor', filter: ['==', JN, 'pemasaran'], paint: { 'line-color': C('Koridor pemasaran'), 'line-width': 1.6, 'line-dasharray': [3, 2] } });
+  L({ id: 'k-pantai', type: 'circle', source: 'konsep_pantai', paint: { 'circle-color': C('Destinasi pantai (konsep)'), 'circle-radius': 4.5, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 } });
+  L({ id: 'k-tpi', type: 'symbol', source: 'unsur_titik', filter: ['==', ['get', 'ID_FITUR'], 'TPI'], layout: { 'icon-image': 'i-ppi', 'icon-allow-overlap': true, 'icon-size': .9 } });
+  L({ id: 'k-ppp', type: 'symbol', source: 'unsur_titik', filter: ['==', ['get', 'ID_FITUR'], 'PPP'], layout: { 'icon-image': 'i-ppp', 'icon-allow-overlap': true, 'icon-size': 1 } });
+  map.on('click', 'k-pantai', (e) => { const p = e.features[0].properties; new maplibregl.Popup({ maxWidth: '260px' }).setLngLat(e.lngLat).setHTML(`<b>Pantai ${esc(p.pantai)}</b><br>Desa ${esc(p.desa)} · klaster ${esc(p.klaster)}${p.catatan && p.catatan !== 'None' ? '<br>' + esc(p.catatan) : ''}`).addTo(map); });
+  applyStep(true);
+}
+const K_LAYERS = ['k-pen', 'k-ptp', 'k-ptpd', 'k-kkp', 'k-em', 'k-kar', 'k-hier', 'k-tamb', 'k-kls', 'k-penline', 'k-akses', 'k-wis', 'k-olah', 'k-pasar', 'k-pantai', 'k-tpi', 'k-ppp'];
+function setStep(n) {
+  if (n === STEP) return; STEP = n;
+  $$('.step').forEach((el) => el.classList.toggle('on', +el.dataset.step === n));
+  ensureMap('cerita'); applyStep(false);
+}
+function applyStep(instant) {
+  const map = MAPS.cerita; const s = CSTEPS.find((x) => x.id === (STEP || 1)); if (!map || !s || !map.getLayer('k-ppp')) return;
+  for (const l of K_LAYERS) map.setLayoutProperty(l, 'visibility', s.layers.includes(l) ? 'visible' : 'none');
+  const b = s.box(); map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: MOBILE ? 20 : { top: 50, bottom: 40, left: 30, right: 30 }, duration: instant || REDUCED ? 0 : 1100, maxZoom: 13.5 });
+  $('#title-cerita').innerHTML = `Langkah ${s.id}: ${esc(s.h)}<small>${esc(s.tag)}</small>`;
+  const order = { pt: 0, line: 1, fill: 2 };
+  $('#leg-cerita').innerHTML = [...s.leg].sort((a, c) => order[a[2]] - order[c[2]]).map(([l, w]) => `<div class="leg-row">${w}<span>${esc(l)}</span></div>`).join('') +
+    `<div style="color:var(--muted);margin-top:.25rem">Simbologi: palette.json (studio Bab IV v2; BUKU HITAM)</div>`;
+}
+
+// ------------------------------------------------------------------ 3D satelit (bawaan 2D)
+function set3D(on) {
+  const map = MAPS.ruang; ST.d3 = on; $('#btn-3d').setAttribute('aria-pressed', on);
+  if (!map || !map.getLayer('dasar')) return;
+  if (on) {
+    if (!map.getSource('citra')) map.addSource('citra', { type: 'raster', tileSize: 256, maxzoom: 18, attribution: 'Citra: Esri, Maxar, Earthstar Geographics',
+      tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'] });
+    if (!map.getLayer('citra')) map.addLayer({ id: 'citra', type: 'raster', source: 'citra' }, map.getStyle().layers[2]?.id);
+    if (!map.getSource('dem')) map.addSource('dem', { type: 'raster-dem', encoding: 'terrarium', tileSize: 256, maxzoom: 14, attribution: 'Relief: Terrain Tiles (Mapzen, AWS)',
+      tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'] });
+    map.setLayoutProperty('citra', 'visibility', 'visible'); map.setLayoutProperty('dasar', 'visibility', 'none');
+    map.setTerrain({ source: 'dem', exaggeration: 1.5 });
+    map.dragRotate.enable(); map.touchZoomRotate.enableRotation();
+    map.easeTo({ pitch: 60, duration: REDUCED ? 0 : 1200 });
+  } else {
+    map.setTerrain(null);
+    if (map.getLayer('citra')) map.setLayoutProperty('citra', 'visibility', 'none');
+    map.setLayoutProperty('dasar', 'visibility', 'visible');
+    map.dragRotate.disable(); map.touchZoomRotate.disableRotation();
+    map.easeTo({ pitch: 0, bearing: 0, duration: REDUCED ? 0 : 800 });
+  }
+}
+
+// ------------------------------------------------------------------ mode presentasi (←/→/spasi, teks ≥ 24 px)
+const PRES = { on: false, i: 0, stops: [] };
+function presStops() {
+  const pt = D.stats.program_tahap_mulai; const tk = D.stats.tsunami_kelas;
+  return [
+    { sec: 'beranda', t: CER ? CER.konsep.nama : 'Konsep', x: 'RZWP3K pesisir Kec. Sumbermanjing Wetan dan Gedangan: 23 desa, 139 indikasi program, 19 strategi, 4 tahap 2026–2045. Rencana studio, bukan dokumen berlaku.' },
+    { sec: 'ruang', t: 'Peta Struktur Ruang', x: 'Nomor unsur sama dengan Peta IP cetak. Simpul jangkar Tambakrejo dengan PPP Pondokdadap dan TPI Sendang Biru; KNMP tampil sebagai program bersyarat.', go: () => setMode('struktur') },
+    { sec: 'ruang', t: 'Peta Pola Ruang', x: 'Zona laut 0–12 mil dan pola ruang darat RTRW, ditambah kawasan baru: KPP, KPU-I, tambak, dan pergaraman.', go: () => setMode('pola') },
+    { sec: 'program', t: 'Mesin waktu program', x: `Program mulai per tahap: Tahap I ${pt.I}, Tahap II ${pt.II}, Tahap III ${pt.III}, Tahap IV ${pt.IV}. Geser tahun untuk melihat unsur yang aktif.`, go: () => $('[data-pm="tahap"]')?.click() },
+    { sec: 'desa', t: 'Profil desa', x: 'Peran, pola ruang darat, zona laut di depan desa, kelas tsunami, titik kumpul terdekat, dan program per tahap; dua desa bisa dibandingkan.' },
+    { sec: 'risiko', t: 'Risiko tsunami dan evakuasi', x: `Kelas bahaya tsunami di wilayah: tinggi ${fmt(tk.tinggi, 0)} ha, sedang ${fmt(tk.sedang, 0)} ha, rendah ${fmt(tk.rendah, 0)} ha. Titik kumpul A–D dan shelter; jalur evakuasi indikatif.` },
+    ...CSTEPS.map((s) => ({ sec: 'cerita', step: s.id, t: `Cerita ${s.id}/6 · ${s.h}`, x: s.body.replace(/<div class="(chart|btns)"[\s\S]*?<\/div>/g, '').replace(/<ul>[\s\S]*?<\/ul>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300) })),
+    { sec: 'konflik', t: 'Konflik pemanfaatan ruang', x: 'Pulau Sempu (19.1), pasir besi Wonogoro (19.4), dan perairan Sendang Biru (19.2, 19.3): apa yang bertabrakan dan keputusan rencananya.' },
+    { sec: 'tentang', t: 'Sumber dan unduhan', x: 'Pindai QR untuk membuka situs. Semua data, palet warna, dan cek data bisa diunduh.' },
+  ];
+}
+function presGo(i) {
+  PRES.i = Math.max(0, Math.min(PRES.stops.length - 1, i)); const s = PRES.stops[PRES.i];
+  $('#p-n').textContent = `${PRES.i + 1} / ${PRES.stops.length}`; $('#p-title').textContent = s.t; $('#p-text').textContent = s.x;
+  s.go?.();
+  const target = s.step ? document.getElementById('step-' + s.step) : document.getElementById(s.sec);
+  if (s.step) { target.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' }); setStep(s.step); }
+  else window.scrollTo({ top: scrollY + target.getBoundingClientRect().top, behavior: REDUCED ? 'auto' : 'smooth' });
+}
+function presToggle(on) {
+  PRES.on = on; $('#present').hidden = !on; document.body.classList.toggle('presenting', on);
+  if (on) { PRES.stops = presStops(); presGo(0); $('#p-next').focus(); }
+}
+function initPresent() {
+  $('#btn-present').addEventListener('click', () => presToggle(true));
+  $('#p-next').addEventListener('click', () => presGo(PRES.i + 1));
+  $('#p-prev').addEventListener('click', () => presGo(PRES.i - 1));
+  $('#p-exit').addEventListener('click', () => presToggle(false));
+  document.addEventListener('keydown', (e) => {
+    if (!PRES.on || e.target.closest('input,select,textarea')) return;
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); presGo(PRES.i + 1); }
+    else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); presGo(PRES.i - 1); }
+    else if (e.key === 'Escape') presToggle(false);
+  });
+  $('#btn-3d').addEventListener('click', () => { const m = ensureMap('ruang'); const go = () => set3D(!ST.d3); if (m.getLayer('dasar') && m.isStyleLoaded()) go(); else m.once('load', go); });
+}
+
 // ------------------------------------------------------------------ mulai
-BUILDERS.ruang = buildRuang; BUILDERS.program = buildProgram; BUILDERS.risiko = buildRisiko;
+BUILDERS.ruang = buildRuang; BUILDERS.program = buildProgram; BUILDERS.risiko = buildRisiko; BUILDERS.cerita = buildCerita;
 (async function boot() {
   try { await loadData(); } catch (e) { document.body.insertAdjacentHTML('afterbegin', `<p style="padding:5rem 1rem;color:#b00">Gagal memuat data: ${esc(e.message)}</p>`); return; }
   const sec = readHash();
@@ -912,6 +1139,6 @@ BUILDERS.ruang = buildRuang; BUILDERS.program = buildProgram; BUILDERS.risiko = 
   $$('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === ST.mode));
   $$('[data-peran]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.peran === ST.peran));
   if (MOBILE) $('#lyr-drawer').removeAttribute('open');
-  bindGlobal(); renderBeranda(); renderLayerPanel(); renderNonfisik(); renderNumbers(); initProgramUI(); renderDesa(); renderRisikoPanel(); renderKonflik(); renderTentang(); initSearch(); initNav();
+  bindGlobal(); renderBeranda(); renderLayerPanel(); renderNonfisik(); renderNumbers(); initProgramUI(); renderDesa(); renderRisikoPanel(); renderKonflik(); renderTentang(); initSearch(); initPresent(); renderCerita(); initNav();
   if (sec) { CUR = sec; const jump = () => window.scrollTo({ top: scrollY + document.getElementById(sec).getBoundingClientRect().top, behavior: 'instant' }); jump(); [300, 900, 1500].forEach((t) => setTimeout(jump, t)); setTimeout(() => { HOLD = 0; saveHash(); }, 1700); if (sec === 'ruang' && ST.unsur) { const m = ensureMap('ruang'); m.once('idle', () => openUnsur(ST.unsur)); } }
 })();
