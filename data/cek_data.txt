@@ -1,0 +1,60 @@
+CEK DATA WebGIS — 2026-12-09 11:05 (build_data.py)
+======================================================================
+LULUS bagian data peta_ip.py mereproduksi program_fitur.csv Peta IP persis (353 baris)
+LULUS total program 139, kode unik: 139 / 139
+LULUS struktur/pola/nonfisik = 45/59/35 (45/59/35)
+LULUS mulai per tahap {'I': 72, 'II': 35, 'III': 22, 'IV': 10} (72/35/22/10)
+LULUS status ruang ada/sebagian/nonfisik = 92/12/35 (92/12/35)
+LULUS TAHAP_MULAI program.json = tahap peta_ip.py untuk semua kode
+LULUS setiap NO_UNSUR di program.json punya geometri di file unsur (104 program); gagal: []
+LULUS semua fitur pembentuk 35 unsur ada di unsur_*.geojson; kurang: []
+LULUS daftar program per unsur (unsur.json) = program.json (NO_UNSUR)
+LULUS luas KPU-W total 196.72 ha (±196,72)
+LULUS luas KPU-W/07 156.72 ha (±156,72)
+LULUS luas terumbu karang 2833.76 ha (±2.833,76)
+LULUS luas pergaraman 40.53 ha (±40,53)
+LULUS setiap kelas tampil punya entri palette.json (65 kelas); tanpa entri: []
+LULUS setiap file ≤ 6 MB; terbesar pola_darat.geojson 2.00 MB
+
+Ukuran data total: 6.67 MB (38 file)
+  pola_darat.geojson                 2.003 MB
+  jalan.geojson                      1.085 MB
+  unsur_poligon.geojson              0.845 MB
+  konsep_penempatan.geojson          0.563 MB
+  batas.geojson                      0.445 MB
+  desa.geojson                       0.263 MB
+  bahaya_lain.geojson                0.257 MB
+  krb_tsunami.geojson                0.218 MB
+  program.json                       0.205 MB
+  pola_laut.geojson                  0.108 MB
+  sempadan.geojson                   0.107 MB
+  karang.geojson                     0.094 MB
+  konsep_desa.geojson                0.083 MB
+  unsur_garis.geojson                0.065 MB
+  konsep_koridor.geojson             0.065 MB
+  evakuasi_jalur.geojson             0.051 MB
+  penyangga_tk.geojson               0.038 MB
+  irigasi.geojson                    0.028 MB
+  lokasi.png                         0.024 MB
+  unsur.json                         0.022 MB
+  stats.json                         0.020 MB
+  unsur_titik.geojson                0.017 MB
+  palette.json                       0.013 MB
+  konsep_pantai.geojson              0.009 MB
+  pantai_svg.json                    0.008 MB
+  simpul.geojson                     0.006 MB
+  tambak.geojson                     0.004 MB
+  telekom.geojson                    0.004 MB
+  garam.geojson                      0.004 MB
+  konsep_klaster.geojson             0.003 MB
+  migrasi.geojson                    0.002 MB
+  wisata.geojson                     0.002 MB
+  kpp.geojson                        0.002 MB
+  titik_kumpul.geojson               0.001 MB
+  industri.geojson                   0.001 MB
+  pelabuhan.geojson                  0.001 MB
+  qr.png                             0.001 MB
+  ppp.geojson                        0.001 MB
+
+Pola darat: coverage_simplify 5 m
+HASIL: LULUS SEMUA

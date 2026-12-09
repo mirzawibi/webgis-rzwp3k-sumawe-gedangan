@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WebGIS RZWP3K Pesisir Sumbermanjing Wetan–Gedangan</title>
+<meta name="description" content="Jejaring Simpul Perikanan–Wisata Pesisir Peka-Risiko Bertumpu Pelabuhan untuk Blue Economy — struktur ruang, pola ruang, dan 139 indikasi program 2026–2045.">
+<meta name="theme-color" content="#0B2E4A">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<link href="style.css?v=5" rel="stylesheet">
+</head>
+<body>
+<nav id="nav" aria-label="Navigasi seksi">
+  <a class="brand" href="#beranda">RZWP3K Sumawe–Gedangan</a>
+  <div class="links">
+    <a href="#beranda" data-sec="beranda">Beranda</a>
+    <a href="#ruang" data-sec="ruang">Ruang</a>
+    <a href="#program" data-sec="program">Program</a>
+    <a href="#desa" data-sec="desa">Desa</a>
+    <a href="#risiko" data-sec="risiko">Risiko</a>
+    <a href="#konflik" data-sec="konflik">Konflik</a>
+    <a href="#tentang" data-sec="tentang">Tentang</a>
+  </div>
+  <div id="search-wrap">
+    <label class="sr-only" for="search">Cari desa, pantai, kode zona, atau kode program</label>
+    <input id="search" type="search" placeholder="Cari desa, pantai, kode…" autocomplete="off">
+    <div id="search-res" role="listbox" aria-label="Hasil pencarian"></div>
+  </div>
+</nav>
+<div class="badge-status">Rencana studio RZWP3K — bukan dokumen berlaku</div>
+
+<!-- ============ BERANDA ============ -->
+<section id="beranda" class="sec">
+  <div class="wrap">
+    <p style="margin:0;color:#cfe3ea;font-weight:600">RZWP3K Wilayah Pesisir Kec. Sumbermanjing Wetan dan Kec. Gedangan, Kab. Malang</p>
+    <h1>Jejaring Simpul Perikanan–Wisata Pesisir Peka-Risiko Bertumpu Pelabuhan</h1>
+    <p class="tag">untuk Blue Economy: di mana rencana diwujudkan, apa dan kapan dikerjakan, mengapa, dan apa risikonya.</p>
+    <svg id="coast" viewBox="0 0 1000 300" role="img" aria-label="Garis pantai wilayah perencanaan"><path d=""/></svg>
+    <div class="counters">
+      <div class="counter"><b data-count="23">0</b>desa wilayah perencanaan</div>
+      <div class="counter"><b data-count="139">0</b>indikasi program</div>
+      <div class="counter"><b data-count="19">0</b>strategi</div>
+      <div class="counter"><b data-count="4">0</b>tahap 2026–2045</div>
+    </div>
+    <a class="btn primary" href="#ruang">Langsung ke peta</a>
+    <a class="btn ghost" href="#program">Mesin waktu program</a>
+  </div>
+</section>
+
+<!-- ============ RUANG ============ -->
+<section id="ruang" class="sec" aria-labelledby="h-ruang">
+  <div class="wrap">
+    <h2 id="h-ruang">Struktur dan pola ruang</h2>
+    <p class="lead">Nomor unsur sama dengan nomor di Peta Indikasi Program cetak (Struktur: bulat gelap; Pola: kotak hijau tua). Ketuk nomor atau unsur untuk melihat kode, luas, dan daftar programnya per tahap.</p>
+    <div class="map-layout">
+      <aside class="panel" aria-label="Panel lapisan">
+        <div class="seg" role="group" aria-label="Mode peta">
+          <button data-mode="struktur" aria-pressed="true">Struktur</button>
+          <button data-mode="pola" aria-pressed="false">Pola</button>
+          <button data-mode="gabungan" aria-pressed="false">Gabungan</button>
+        </div>
+        <div id="peran-sw" style="margin:.6rem 0">
+          <div class="grp" style="margin-top:0">Peran desa</div>
+          <div class="seg" role="group" aria-label="Versi peran desa">
+            <button data-peran="ip" aria-pressed="true">menurut Indikasi Program</button>
+            <button data-peran="b7" aria-pressed="false">menurut Bab VII</button>
+          </div>
+          <p id="peran-src" style="font-size:.74rem;color:var(--muted);margin:.3rem 0 0"></p>
+        </div>
+        <div id="lyr-list"></div>
+        <details class="drawer" id="nf-drawer">
+          <summary>Program nonfisik / seluruh wilayah (35)</summary>
+          <div id="nf-list"></div>
+        </details>
+        <details class="drawer" id="num-drawer">
+          <summary>Angka</summary>
+          <div id="num-box"></div>
+        </details>
+      </aside>
+      <div class="map-box" id="box-ruang">
+        <div class="map" id="map-ruang" role="region" aria-label="Peta struktur dan pola ruang"></div>
+        <div class="map-title" id="title-ruang">Peta Struktur Ruang<small>RZWP3K Kec. Sumbermanjing Wetan dan Gedangan</small></div>
+        <div class="map-tools">
+          <button class="btn small" data-info="ruang" aria-expanded="false">Legenda dan info peta</button>
+        </div>
+        <div class="info-panel" id="info-ruang"></div>
+        <div class="card" id="card-ruang" role="dialog" aria-label="Kartu unsur"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PROGRAM ============ -->
+<section id="program" class="sec" aria-labelledby="h-program">
+  <div class="wrap">
+    <h2 id="h-program">Mesin waktu program 2026–2045</h2>
+    <p class="lead">Geser tahun untuk melihat program yang mulai (atau berjalan) pada tahun itu. Unsur dengan program aktif diberi garis tepi tebal dan lencana jumlah; unsur lain diredupkan.</p>
+    <div class="slider-box">
+      <div class="slider-row">
+        <button class="btn small line" id="play" aria-label="Putar tahun">▶ Putar</button>
+        <span id="year-lbl">2026</span>
+        <input type="range" id="year" min="2026" max="2045" step="1" value="2026" aria-label="Tahun">
+        <div class="seg" role="group" aria-label="Mode hitungan">
+          <button data-pm="mulai" aria-pressed="true">mulai tahun ini</button>
+          <button data-pm="berjalan" aria-pressed="false">berjalan tahun ini</button>
+          <button data-pm="tahap" aria-pressed="false">mulai pada tahap ini</button>
+        </div>
+      </div>
+      <div class="ticks"><span style="border-color:var(--t1)">Tahap I 2026–2030</span><span style="border-color:var(--t2)">Tahap II 2031–2035</span><span style="border-color:var(--t3)">Tahap III 2036–2040</span><span style="border-color:var(--t4)">Tahap IV 2041–2045</span></div>
+      <div class="filters" id="filters"></div>
+      <div class="sum-chips" id="sum-chips"></div>
+    </div>
+    <div class="prog-grid">
+      <div class="map-box" id="box-program">
+        <div class="map" id="map-program" role="region" aria-label="Peta program aktif"></div>
+        <div class="map-title" id="title-program">Unsur dengan program aktif<small></small></div>
+        <div class="map-tools"><button class="btn small" data-info="program" aria-expanded="false">Legenda dan info peta</button></div>
+        <div class="info-panel" id="info-program"></div>
+      </div>
+      <div class="gantt-wrap" id="gantt-wrap" tabindex="0" aria-label="Daftar dan Gantt 139 program"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ DESA ============ -->
+<section id="desa" class="sec" aria-labelledby="h-desa">
+  <div class="wrap">
+    <h2 id="h-desa">Profil desa</h2>
+    <p class="lead">Pilih desa untuk melihat perannya, komposisi pola ruang darat, zona laut di depannya, luas kelas bahaya tsunami, titik kumpul terdekat, dan program per tahap. Pilih desa kedua untuk membandingkan.</p>
+    <div class="desa-sel">
+      <label>Desa <select id="desa-a" aria-label="Desa pertama"></select></label>
+      <label>Bandingkan <select id="desa-b" aria-label="Desa kedua"></select></label>
+    </div>
+    <div class="desa-grid" id="desa-grid"></div>
+  </div>
+</section>
+
+<!-- ============ RISIKO ============ -->
+<section id="risiko" class="sec" aria-labelledby="h-risiko">
+  <div class="wrap">
+    <h2 id="h-risiko">Risiko: tsunami, titik kumpul, dan jalur evakuasi</h2>
+    <p class="lead">Kelas bahaya tsunami (indeks SHP kelompok), simpul dan fasilitas di atasnya, titik kumpul A–D dan shelter (Kardina et al., 2025), jalur evakuasi indikatif, dan penyangga jalan kaki 500/1.000 m.</p>
+    <div class="map-layout">
+      <aside class="panel" id="risk-panel" aria-label="Panel risiko"></aside>
+      <div class="map-box" id="box-risiko">
+        <div class="map" id="map-risiko" role="region" aria-label="Peta risiko tsunami"></div>
+        <div class="map-title">Bahaya tsunami dan evakuasi<small>penyangga 500/1.000 m: indikatif, bukan analisis waktu evakuasi</small></div>
+        <div class="map-tools"><button class="btn small" data-info="risiko" aria-expanded="false">Legenda dan info peta</button></div>
+        <div class="info-panel" id="info-risiko"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ KONFLIK ============ -->
+<section id="konflik" class="sec" aria-labelledby="h-konflik" style="min-height:auto">
+  <div class="wrap">
+    <h2 id="h-konflik">Konflik pemanfaatan ruang</h2>
+    <p class="lead">Strategi 19: apa yang bertabrakan, keputusan rencana, dan program serta tahapnya.</p>
+    <div class="desa-grid" id="konflik-grid"></div>
+  </div>
+</section>
+
+<!-- ============ TENTANG ============ -->
+<section id="tentang" class="sec" aria-labelledby="h-tentang">
+  <div class="wrap about-grid">
+    <div>
+      <h2 id="h-tentang">Tentang situs ini</h2>
+      <p><b>Status:</b> rencana studio RZWP3K (tugas Semester 5) — <b>bukan dokumen berlaku</b>. Unsur bertanda <span class="pill ind">indikatif</span> belum ditetapkan dan digambar dengan garis putus-putus.</p>
+      <h3>Sumber data</h3>
+      <ul>
+        <li>Peta Indikasi Program rev02: <code>IP_Spasial.gpkg</code>, <code>program_fitur.csv</code>, <code>SUMBER_SIMBOLOGI.md</code> (nomor unsur = peta cetak).</li>
+        <li>Indikasi Program (Revisi Konsep).xlsx, sheet IP Berbasis Konsep: 139 program, tahun aktif, U-S-G, kode Permendagri 90/2019.</li>
+        <li>BAHAN WEBGIS (RTRW Kab. Malang 2024): batas desa, pola ruang darat, jaringan jalan, telekomunikasi, sumber daya air, alur migrasi (Perda Jatim 1/2018, perlu pemutakhiran).</li>
+        <li>Data SHP Revisi: Pola_Ruang_Laut_Final (KPU-W/01–08), terumbu karang, sempadan pantai 100 m, pergaraman, destinasi pantai, titik kumpul evakuasi (Kardina et al., 2025).</li>
+        <li>Indeks bahaya tsunami, banjir, longsor: SHP kelompok (Bab IV v2); peran simpul versi Bab VII §7.1.3.5.</li>
+        <li>Peta dasar: Esri World Light Gray Canvas (Esri, HERE, Garmin, © OpenStreetMap contributors).</li>
+      </ul>
+      <h3>Metode singkat</h3>
+      <ul>
+        <li>Overlay SHP struktur dan pola ruang; luas dihitung di EPSG:32749 (UTM 49S), tampilan Web Mercator.</li>
+        <li>Penahapan dengan skor U-S-G (Urgency, Seriousness, Growth) dan prasyarat antarprogram.</li>
+        <li>Nomenklatur program Permendagri 90/2019; kewenangan mengikuti PP 21/2021.</li>
+        <li>Simbologi: BUKU HITAM (Pedoman Pemetaan RZ WP-3-K, KKP 2016) dan legenda studio pola ruang darat; sumber per warna di <code>palette.json</code>.</li>
+      </ul>
+      <h3>Unduh data</h3>
+      <p id="downloads"></p>
+    </div>
+    <div class="qr">
+      <img src="data/qr.png" alt="Kode QR menuju situs ini" width="220" height="220">
+      <p style="word-break:break-all;font-size:.86rem"><a id="site-url" href="https://mirzawibi.github.io/webgis-rzwp3k-sumawe-gedangan/">mirzawibi.github.io/webgis-rzwp3k-sumawe-gedangan/</a></p>
+    </div>
+  </div>
+</section>
+<footer>Rencana studio RZWP3K — bukan dokumen berlaku · Data EPSG:32749, tampilan Web Mercator · Dibangun dari Peta IP rev02 (9 Desember 2026)</footer>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="m-title">
+  <div class="box"><button class="x" aria-label="Tutup kartu program">×</button><div id="m-body"></div></div>
+</div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js" defer></script>
+<script type="module" src="app.js?v=5"></script>
+</body>
+</html>
