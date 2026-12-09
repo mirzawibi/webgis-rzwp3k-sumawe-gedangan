@@ -560,7 +560,7 @@ function applyProgramMap() {
     const el = m.getElement(); const n = cnt[m._u.key];
     el.classList.toggle('dim', !n);
     el.querySelector('.cnt')?.remove();
-    if (n) { const c = document.createElement('span'); c.className = 'cnt'; c.textContent = n; el.appendChild(c); el.style.position = 'relative'; }
+    if (n) { const c = document.createElement('span'); c.className = 'cnt'; c.textContent = n; el.appendChild(c); }
     el.setAttribute('aria-label', `${mapLabel(m._u.peta)} no. ${m._u.no}: ${m._u.nama}${n ? ` — ${n} program aktif` : ''}`);
   });
 }
@@ -754,8 +754,9 @@ function flyRuang(bbox, pt) {
   const go = () => { if (bbox) m.fitBounds([[bbox[0], bbox[1]], [bbox[2], bbox[3]]], { padding: 40, duration: REDUCED ? 0 : 900 }); else m.flyTo({ center: pt, zoom: 14, duration: REDUCED ? 0 : 900 }); };
   if (m.loaded()) go(); else m.once('load', go);
 }
-let CUR = 'beranda';
+let CUR = 'beranda'; let HOLD = 0;
 function saveHash() {
+  if (performance.now() < HOLD) return;
   const q = new URLSearchParams();
   if (CUR === 'ruang') { q.set('mode', ST.mode); if (ST.peran !== 'ip') q.set('peran', ST.peran); if (ST.unsur) q.set('u', ST.unsur); }
   if (CUR === 'program') { q.set('y', ST.year); q.set('m', ST.pm); for (const [k, v] of Object.entries(ST.f)) if (v) q.set(k, v); }
@@ -779,6 +780,7 @@ function readHash() {
 function initNav() {
   const secs = $$('section.sec');
   const io = new IntersectionObserver((ents) => {
+    if (performance.now() < HOLD) return;
     for (const e of ents) if (e.isIntersecting) {
       CUR = e.target.id;
       $$('#nav .links a').forEach((a) => a.classList.toggle('active', a.dataset.sec === CUR));
@@ -810,8 +812,10 @@ BUILDERS.ruang = buildRuang; BUILDERS.program = buildProgram; BUILDERS.risiko = 
 (async function boot() {
   try { await loadData(); } catch (e) { document.body.insertAdjacentHTML('afterbegin', `<p style="padding:5rem 1rem;color:#b00">Gagal memuat data: ${esc(e.message)}</p>`); return; }
   const sec = readHash();
+  if (sec) HOLD = performance.now() + 1700;
   $$('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === ST.mode));
   $$('[data-peran]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.peran === ST.peran));
+  if (MOBILE) $('#lyr-drawer').removeAttribute('open');
   bindGlobal(); renderBeranda(); renderLayerPanel(); renderNonfisik(); renderNumbers(); initProgramUI(); renderDesa(); renderRisikoPanel(); renderKonflik(); renderTentang(); initSearch(); initNav();
-  if (sec) { CUR = sec; const jump = () => window.scrollTo({ top: document.getElementById(sec).offsetTop, behavior: 'instant' }); jump(); setTimeout(jump, 400); if (sec === 'ruang' && ST.unsur) { const m = ensureMap('ruang'); m.once('idle', () => openUnsur(ST.unsur)); } }
+  if (sec) { CUR = sec; const jump = () => window.scrollTo({ top: scrollY + document.getElementById(sec).getBoundingClientRect().top, behavior: 'instant' }); jump(); [300, 900, 1500].forEach((t) => setTimeout(jump, t)); setTimeout(() => { HOLD = 0; saveHash(); }, 1700); if (sec === 'ruang' && ST.unsur) { const m = ensureMap('ruang'); m.once('idle', () => openUnsur(ST.unsur)); } }
 })();

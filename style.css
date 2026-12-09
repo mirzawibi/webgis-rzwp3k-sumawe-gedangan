@@ -197,9 +197,12 @@ footer { background: var(--samudra); color: #cfe3ea; padding: 1.2rem 1rem 5rem; 
 @media (max-width: 900px) {
   #nav { top: auto; bottom: 0; height: 60px; padding: 0 .4rem; }
   #nav .brand { display: none; }
-  #nav .links { flex: 1; }
+  #nav .links { flex: 1 1 auto; min-width: 0; }
+  #search-wrap { flex: 0 0 auto; }
+  #search { width: 88px; padding: .4rem .5rem; }
+  .badge-status { font-size: .66rem; max-width: 64vw; white-space: normal; text-align: center; line-height: 1.2; }
+  html, body { overflow-x: clip; }
   #nav .links a { font-size: .82rem; padding: .4rem .5rem; }
-  #search { width: 120px; }
   #search-res { top: auto; bottom: 66px; width: 92vw; right: -.2rem; }
   html { scroll-padding-top: 0; }
   section.sec { padding: 1rem .75rem 5rem; }
